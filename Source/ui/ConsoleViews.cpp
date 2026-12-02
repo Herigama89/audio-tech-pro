@@ -1,4 +1,5 @@
 #include "ConsoleViews.h"
+#include "MasterTap.h"
 #include "ConsoleLook.h"
 #include "EffectDesigns.h"
 #include "Mixer.h"
@@ -1085,7 +1086,7 @@ void ConsoleMeter::timerCallback()
 {
     if (! isShowing())
     {
-        engine.readMaster (readL.data(), readR.data(), (int) readL.size());   // (keep the tap from filling up)
+        mastertap::read (engine, this, readL.data(), readR.data(), (int) readL.size());   // (keep the tap from filling up)
         return;
     }
     auto& st = *state;
@@ -1096,7 +1097,7 @@ void ConsoleMeter::timerCallback()
         st.loudness.prepare (rate);
         st.rate = rate;
     }
-    const auto n = engine.readMaster (readL.data(), readR.data(), (int) readL.size());
+    const auto n = mastertap::read (engine, this, readL.data(), readR.data(), (int) readL.size());
     if (n > 0)
     {
         st.loudness.process (readL.data(), readR.data(), n);

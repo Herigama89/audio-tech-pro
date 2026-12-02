@@ -1,6 +1,7 @@
 #include "Profile.h"
 #include "../engine/BandAnalysis.h"
 #include "MultiMeter.h"
+#include "MasterTap.h"
 #include "Theme.h"
 
 namespace riff
@@ -165,7 +166,7 @@ void MultiMeterPanel::timerCallback()
         preparedRate = rate;
     }
     const auto n = source ? source (readL.data(), readR.data(), (int) readL.size())
-                          : engine.readMaster (readL.data(), readR.data(), (int) readL.size());
+                          : mastertap::read (engine, this, readL.data(), readR.data(), (int) readL.size());
     take (readL.data(), readR.data(), n);
 }
 

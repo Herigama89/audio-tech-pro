@@ -8,7 +8,7 @@ title: Looks and Themes
 ![The Theme panel](img/theme.jpg)
 
 - **Theme for** - edit the mixer's theme (and the rest of the app), or give the editor, the toolbar or the MultiMeter a theme of its own.
-- **Skin** - **Liquid Glass Dark** (the default: smoked glass, amber highlights) or **Liquid Glass Light** (frosted white glass, blue highlights). Both use the dark fader caps, LED-ring knobs, the black compression meter on every strip and smooth meters. Settings from older versions switch to Liquid Glass.
+- **Skin** - **Liquid Glass Dark** (the default: smoked glass, amber highlights), **Liquid Glass Light** (frosted white glass, blue highlights) or **Slate** (below). The Liquid Glass skins use the dark fader caps, LED-ring knobs, the black compression meter on every strip and smooth meters. Settings from older versions switch to Liquid Glass.
 - **Presets** - Default, Warm, Cool Blue, High Contrast, Soft Light, Studio White, Xenon, Pro Tools, Ableton and Dark VU: click one to try it.
 - **Colours** - hue, lightness, contrast, text, accent, meters, grid; the locator and marker colours; how waveforms are coloured (the track's colour, your own colour, or a gradient).
 - **Parts** - the **fader caps**, **knobs**, channel **keys** and **meters** whatever the skin (Xenon with black long-throw caps, say), an amber **VU meter** at the top of each mixer strip, and LED or smooth level meters.
@@ -18,6 +18,26 @@ title: Looks and Themes
 ![White](img/look-white.jpg)
 
 ![Flat](img/look-flat.jpg)
+
+## Slate
+
+![Slate: the mixer](img/look-slate.jpg)
+
+**Slate** is a dark slate-blue skin with teal highlights:
+
+- **Faders** - a slate cap with a teal line across it, a thin dark slot above it and a teal light from the cap down.
+- **Knobs** - black, with a knurled edge, a white pointer and a dotted scale that lights teal up to the setting.
+- **Meters** - two slim smooth bars beside each fader (green, yellow from -12 dB, red over 0), with a thin peak line, and the gain reduction as a slim amber bar beside them.
+- **Keys** - **Solo** amber, **Mute** cyan.
+- **Regions** - filled in the track's colour with dark waveforms.
+- **The master section** - beside the master strip, a column with four keys at the top: **Scope**, **Bus Comp**, **MultiMeter** and **LUFS**. Each shows or hides its part; when they don't all fit, the column scrolls.
+  - **Stereo Scope** - the mix's stereo image.
+  - **Bus Compressor** - the master bus compressor, with how much it's taking off now (**GR**) and the most in the last 2 seconds (**max**).
+  - **MultiMeter** - the spectrum, the correlation (-1 out of phase, +1 mono), and the peak and RMS of each side.
+  - **Loudness** - momentary, short-term and integrated LUFS, the loudest peak, the loudness range, and a history against -14 LUFS (double-click it to start measuring again).
+  - **Master Vol** - the big ring knob at the foot is the master fader: turning it moves the master strip's fader, and moving the fader turns it. Drag up and down (Shift for finer steps), double-click for 0 dB.
+
+![Slate: the tracks](img/look-slate-tracks.jpg)
 
 ## Window layout
 

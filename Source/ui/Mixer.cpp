@@ -1,5 +1,6 @@
 #include "Profile.h"
 #include "Mixer.h"
+#include "MasterSection.h"
 #include "../engine/studio/Studio.h"
 #include "Eco.h"
 #include "InsertBar.h"
@@ -474,6 +475,21 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
         addAndMakeVisible (b);
         b->setVisible (! isVca());
     }
+    for (int i = 0; i < maxInserts; ++i)
+    {
+        auto* d = slotPower.add (new PowerDot());
+        d->setTooltip ("Bypass this plug-in (click again to switch it back on)");
+        d->onClick = [this, i]
+        {
+            auto insert = insertAt (i);
+            if (! insert.isValid())
+                return;
+            auto& um = owner.getUndoManager();
+            um.beginNewTransaction ((bool) insert[ids::bypass] ? "Activate plug-in" : "Bypass plug-in");
+            insert.setProperty (ids::bypass, ! (bool) insert[ids::bypass], &um);
+        };
+        addChildComponent (d);
+    }
 
     for (int i = 0; i < maxSends; ++i)
     {
@@ -485,6 +501,18 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
         b->onClick = [this, i] { showSendMenu (i); };
         addAndMakeVisible (b);
         b->setVisible (hasSends());
+        auto* d = sendPower.add (new PowerDot());
+        d->setTooltip ("Switch this send off (click again to switch it back on)");
+        d->onClick = [this, i]
+        {
+            auto send = sendAt (i);
+            if (! send.isValid())
+                return;
+            auto& um = owner.getUndoManager();
+            um.beginNewTransaction ((bool) send[ids::bypass] ? "Activate send" : "Bypass send");
+            send.setProperty (ids::bypass, ! (bool) send[ids::bypass], &um);
+        };
+        addChildComponent (d);
 
         // Logic's send knob: a ring that lights up to the level, beside the bus's name.
         auto* s = sendLevels.add (new strip::PointerKnob (theme::neon));
@@ -1433,10 +1461,14 @@ void ChannelStrip::refresh()
         const bool shown = hasSends() && i < sendRows();
         sendButtons[i]->setVisible (shown);
         sendLevels[i]->setVisible (shown);
+        if (! shown)
+            sendPower[i]->setVisible (false);
     }
     for (int i = 0; i < maxInserts; ++i)
     {
         slots[i]->setVisible (! isVca() && i < insertRows());
+        if (! slots[i]->isVisible())
+            slotPower[i]->setVisible (false);
         slots[i]->setAlpha (bypassKey.bypassed() ? 0.4f : 1.0f);   // (the channel's inserts bypassed: dimmed)
     }
 
@@ -1450,8 +1482,13 @@ void ChannelStrip::refresh()
     {
         const auto send = sendAt (i);
         const auto bus = model::findById (project, send[ids::target].toString());
+        const bool sendOff = (bool) send[ids::bypass];
+        sendButtons[i]->getProperties().set ("powerInset", bus.isValid() ? 12 : 0);
         sendButtons[i]->setButtonText (bus.isValid() ? (bus[ids::name].toString() + ((bool) send[ids::pre] ? " (pre)" : ""))
                                                      : juce::String ("Send"));
+        sendPower[i]->setVisible (bus.isValid() && sendButtons[i]->isVisible());
+        sendPower[i]->setOn (! sendOff);
+        sendButtons[i]->setAlpha (sendOff ? 0.55f : 1.0f);
         sendButtons[i]->setColour (juce::TextButton::textColourOffId, slotInk (bus.isValid()));
         sendButtons[i]->setColour (juce::TextButton::buttonColourId, bus.isValid() ? theme::stripSlotOn : theme::stripSlot);
         sendLevels[i]->setEnabled (bus.isValid());
@@ -1467,7 +1504,10 @@ void ChannelStrip::refresh()
         {
             const bool off = insert[ids::bypass];
             const bool printed = insert[ids::print];
+            b->getProperties().set ("powerInset", 12);
             b->setButtonText ((printed ? juce::String ("REC ") : juce::String()) + insertName (insert));
+            slotPower[i]->setVisible (b->isVisible());
+            slotPower[i]->setOn (! off);
             b->setTooltip (insertName (insert) + (off ? " (bypassed)" : "")
                            + (printed ? ". Printed: it's recorded into the audio (and left out on playback)" : "")
                            + ". Click to open; right-click for bypass, print, replace and remove.");
@@ -1477,6 +1517,8 @@ void ChannelStrip::refresh()
         else
         {
             b->setButtonText ({});
+            b->getProperties().set ("powerInset", 0);
+            slotPower[i]->setVisible (false);
             b->setColour (juce::TextButton::buttonColourId, theme::stripSlot);
             b->setColour (juce::TextButton::textColourOffId, slotInk (false));
         }
@@ -2489,6 +2531,7 @@ void ChannelStrip::resized()
             slots[i]->setBounds (area.removeFromTop (insertRowHeight - 2));
         else
             slots[i]->setBounds ({});
+        slotPower[i]->setBounds (slots[i]->getBounds().withWidth (slots[i]->getHeight() + 1).translated (1, 0));
         area.removeFromTop (i < insertRows() ? 2 : 0);
     }
 
@@ -2503,6 +2546,7 @@ void ChannelStrip::resized()
             sendLevels[i]->setBounds (row.removeFromRight (row.getHeight() + 1));
             row.removeFromRight (2);
             sendButtons[i]->setBounds (row.withSizeKeepingCentre (row.getWidth(), 16));
+            sendPower[i]->setBounds (sendButtons[i]->getBounds().withWidth (sendButtons[i]->getHeight() + 1).translated (1, 0));
         }
         area.removeFromTop (2);
     }
@@ -2924,7 +2968,46 @@ void MasterBusCompressorPanel::refresh()
 
 void MasterBusCompressorPanel::updateMeter()
 {
-    vu.push (engine.takeBusCompGainReduction());
+    const auto gr = engine.takeBusCompGainReduction();
+    vu.push (gr);
+    if (theme::slateSkin())
+    {
+        // (the reduction as a number too: now, and the most in the last 2 seconds)
+        const auto now = juce::Time::getMillisecondCounterHiRes();
+        const auto shown = vu.getNeedleDb();
+        if (shown >= grMax || now - grMaxAt > 2000.0) { grMax = shown; grMaxAt = now; }
+        if (std::abs (shown - grShownText) > 0.05f || std::abs (grMax - grMaxText) > 0.05f)
+        {
+            grShownText = shown;
+            grMaxText = grMax;
+            repaint (grReadout());
+        }
+    }
+}
+
+juce::Rectangle<int> MasterBusCompressorPanel::grReadout() const
+{
+    return juce::Rectangle<int> (vu.getX() + 4, vu.getBottom() + 8, vu.getWidth() - 8, 18);
+}
+
+void MasterBusCompressorPanel::paintOverChildren (juce::Graphics& g)
+{
+    if (! theme::slateSkin())
+        return;
+    const auto r = grReadout().toFloat();
+    g.setColour (theme::lcd);
+    g.fillRoundedRectangle (r, 2.0f);
+    g.setColour (theme::outline);
+    g.drawRoundedRectangle (r.reduced (0.5f), 2.0f, 1.0f);
+    g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 10.5f, juce::Font::plain));
+    const auto text = [] (float db) { return (db > 0.05f ? "-" : "") + juce::String (db, 1); };
+    auto inner = r.reduced (6.0f, 0.0f);
+    g.setColour (theme::dimText);
+    g.drawText ("GR", inner, juce::Justification::centredLeft);
+    g.setColour (theme::solo);
+    g.drawText (text (grShownText) + " dB", inner.withTrimmedLeft (22.0f).withTrimmedRight (inner.getWidth() * 0.42f), juce::Justification::centredRight);
+    g.setColour (theme::dimText);
+    g.drawText ("max " + text (grMaxText), inner, juce::Justification::centredRight);
 }
 
 void MasterBusCompressorPanel::paint (juce::Graphics& g)
@@ -2968,8 +3051,11 @@ void MasterBusCompressorPanel::paint (juce::Graphics& g)
     // Title under the meter
     g.setColour (theme::ink);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-    g.drawText ("MASTER BUS", juce::Rectangle<int> (0, vu.getBottom() + 6, getWidth(), 15), juce::Justification::centred, false);
-    g.drawText ("COMPRESSOR", juce::Rectangle<int> (0, vu.getBottom() + 21, getWidth(), 15), juce::Justification::centred, false);
+    if (! theme::slateSkin())   // (Slate: its section is titled; the reduction's numbers here instead)
+    {
+        g.drawText ("MASTER BUS", juce::Rectangle<int> (0, vu.getBottom() + 6, getWidth(), 15), juce::Justification::centred, false);
+        g.drawText ("COMPRESSOR", juce::Rectangle<int> (0, vu.getBottom() + 21, getWidth(), 15), juce::Justification::centred, false);
+    }
 
     // The control box
     const auto box = juce::Rectangle<int> (10, threshold.getY() - 10, getWidth() - 20, grit.getBottom() + 34 - (threshold.getY() - 10)).toFloat();
@@ -3206,6 +3292,8 @@ MixerPanel::MixerPanel (juce::UndoManager& um, AudioEngine& e, ProjectPlayer& p,
     body.addAndMakeVisible (viewport);
     body.addAndMakeVisible (busComp);
     body.addChildComponent (consolePanel);
+    masterSection = std::make_unique<MasterSection> (engine, undoManager, busComp);
+    body.addChildComponent (*masterSection);
 
     outer.setViewedComponent (&body, false);
     outer.setScrollBarsShown (true, false);
@@ -3227,6 +3315,7 @@ void MixerPanel::setProject (juce::ValueTree newProject)
     project.addListener (this);
     busComp.setProject (project);
     consolePanel.setProject (project);
+    masterSection->setProject (project);
     narrowButton.setToggleState ((bool) project.getProperty ("mixerNarrow", false), juce::dontSendNotification);
     consoleButton.setToggleState (showsConsole(), juce::dontSendNotification);
     busCompButton.setToggleState (showsBusComp(), juce::dontSendNotification);
@@ -3769,14 +3858,22 @@ void MixerPanel::resized()
     if (masterStrip != nullptr)
         place (*masterStrip, content.removeFromRight (stripW));
 
-    // The bus compressor, when shown: the user's own (console mode) or the built-in one.
+    // The bus compressor, when shown: the user's own (console mode) or the built-in one. Slate: the master section
+    // (scope, bus compressor, meters, Master Vol), the built-in compressor inside it.
     const bool console = consolePanel.isAvailable();
+    const bool section = theme::slateSkin() && ! console;
+    masterSection->setVisible (section);
+    if (section)
+        masterSection->setBounds (content.removeFromRight (MasterSection::sectionWidth));
+    else if (busComp.getParentComponent() != &body)
+        body.addChildComponent (busComp);
     consolePanel.setVisible (console && showsBusComp());
-    busComp.setVisible (! console && showsBusComp());
+    if (! section)
+        busComp.setVisible (! console && showsBusComp());
 
     if (consolePanel.isVisible())
         consolePanel.setBounds (content.removeFromRight (consolePanel.widthForHeight (content.getHeight())));
-    else if (busComp.isVisible())
+    else if (busComp.isVisible() && ! section)
         busComp.setBounds (content.removeFromRight (MasterBusCompressorPanel::panelWidth));
 
     // The zones: the left one's strips at the left, the right one's beside the master; the rest scroll between them.

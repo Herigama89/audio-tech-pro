@@ -383,7 +383,7 @@ float Fader::yForValue (double value)
 
 void Fader::paint (juce::Graphics& g)
 {
-    if (tint.isTransparent() || getWidth() <= 0 || getHeight() <= 0 || theme::faderStyle() == 10)   // (white glass stays white)
+    if (tint.isTransparent() || getWidth() <= 0 || getHeight() <= 0 || theme::faderStyle() == 10 || theme::faderStyle() == 11)   // (white glass stays white; Slate's caps stay slate)
     {
         paintFader (g);
         return;
@@ -455,6 +455,23 @@ void Fader::paintFader (juce::Graphics& g)
             themepack::draw (g, cap, 0, juce::Rectangle<float> (w, h).withCentre ({ cx, yForValue (getValue()) }), false, isEnabled() ? 1.0f : 0.6f);
             return;
         }
+    }
+
+    // Slate: a dark slot above the cap, a teal light from the cap down, the slate cap
+    if (style == 11)
+    {
+        const auto capY = yForValue (getValue());
+        const auto h = capHeight() * 1.25f, w = h * 20.0f / 44.0f;
+        const auto top = capHeight() * 0.5f - 6.0f, bottom = bounds.getHeight() - capHeight() * 0.5f + 6.0f;
+        g.setColour (juce::Colour (0xff0f151d));
+        g.fillRoundedRectangle (juce::Rectangle<float> (cx - 2.0f, top, 4.0f, juce::jmax (0.0f, capY - top)), 2.0f);
+        const auto lit = juce::Rectangle<float> (cx - 1.5f, capY, 3.0f, juce::jmax (0.0f, bottom - capY));
+        g.setColour (theme::accent.withAlpha (isEnabled() ? 0.25f : 0.1f));
+        g.fillRoundedRectangle (lit.expanded (1.5f, 0.0f), 2.5f);
+        g.setColour (isEnabled() ? juce::Colour (0xff54cdde) : juce::Colour (0xff54cdde).withAlpha (0.4f));
+        g.fillRoundedRectangle (lit, 1.5f);
+        looks::drawFaderCap (g, juce::Rectangle<float> (w, h).withCentre ({ cx, capY }), true, isEnabled() ? 1.0f : 0.6f);
+        return;
     }
 
     // A photo cap (Themes > Faders) on a dark slot

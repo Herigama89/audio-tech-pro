@@ -345,7 +345,7 @@ void ConsoleLook::drawKeyText (juce::Graphics& g, juce::TextButton& button, bool
         ink = used ? (theme::glassLight() ? juce::Colours::white : theme::stripInk) : theme::stripInkDim;
     }
     g.setColour (ink.withMultipliedAlpha (button.isEnabled() ? 1.0f : 0.5f));
-    const auto area = button.getLocalBounds().reduced (3, 0);
+    const auto area = button.getLocalBounds().reduced (3, 0).withTrimmedLeft ((int) button.getProperties().getWithDefault ("powerInset", 0));   // (past a power button)
     g.drawText (pluginnames::abbreviate (button.getButtonText(), font, (float) area.getWidth()), area, juce::Justification::centred, false);
 }
 

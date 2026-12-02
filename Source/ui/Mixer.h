@@ -229,9 +229,20 @@ private:
         int leds() const { return juce::jmax (4, (getHeight() - 2) / 4); }
         void paint (juce::Graphics& g) override
         {
-            g.fillAll (juce::Colour (0xff141616));
             const auto r = getLocalBounds().reduced (1).toFloat();
             const int count = leds();
+            if (theme::slateSkin())
+            {
+                // Slate: a slim smooth amber bar down from the top, on a dark track (no LEDs)
+                g.fillAll (theme::stripFace);
+                const auto bar = r.withSizeKeepingCentre (3.0f, r.getHeight());
+                g.setColour (juce::Colour (0xff11181d));
+                g.fillRoundedRectangle (bar, 1.0f);
+                g.setColour (juce::Colour (0xfff2ae2e));
+                g.fillRoundedRectangle (bar.withHeight (bar.getHeight() * (float) juce::jlimit (0, count, lit) / (float) count), 1.0f);
+                return;
+            }
+            g.fillAll (juce::Colour (0xff141616));
             for (int i = 0; i < count; ++i)
             {
                 const auto y = r.getY() + (float) i * r.getHeight() / (float) count;
@@ -243,6 +254,30 @@ private:
         int lit = 0;
     };
     GrColumn grColumn;
+    /** The power button on a loaded insert or a send (as Logic's): lit when it's working; click to bypass it. */
+    class PowerDot final : public juce::Component, public juce::SettableTooltipClient
+    {
+    public:
+        PowerDot() { setRepaintsOnMouseActivity (true); setWantsKeyboardFocus (false); }
+        std::function<void()> onClick;
+        void setOn (bool shouldBeOn) { if (on != shouldBeOn) { on = shouldBeOn; repaint(); } }
+        void mouseUp (const juce::MouseEvent& e) override { if (! e.mods.isPopupMenu() && getLocalBounds().contains (e.getPosition()) && onClick) onClick(); }
+        void paint (juce::Graphics& g) override
+        {
+            const auto size = juce::jmin ((float) getWidth(), (float) getHeight()) - 3.0f;
+            const auto r = juce::Rectangle<float> (size, size).withCentre (getLocalBounds().toFloat().getCentre());
+            const auto colour = on ? theme::accent : theme::dimText.withAlpha (0.8f);
+            g.setColour (colour.withAlpha (isMouseOver() ? 1.0f : 0.9f));
+            juce::Path ring;
+            ring.addCentredArc (r.getCentreX(), r.getCentreY(), r.getWidth() * 0.42f, r.getHeight() * 0.42f, 0.0f,
+                                juce::MathConstants<float>::pi * 0.22f, juce::MathConstants<float>::pi * 1.78f, true);
+            g.strokePath (ring, juce::PathStrokeType (1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.drawLine (r.getCentreX(), r.getY() + r.getHeight() * 0.04f, r.getCentreX(), r.getCentreY(), 1.3f);
+        }
+    private:
+        bool on = true;
+    };
+    juce::OwnedArray<PowerDot> slotPower, sendPower;   // (on each loaded insert and each send)
     // The strip's face as a picture, and what it showed when made
     juce::Image face;
     juce::String lastFaceKey;
@@ -321,6 +356,7 @@ public:
     void updateMeter();
 
     void paint (juce::Graphics& g) override;
+    void paintOverChildren (juce::Graphics& g) override;
     void resized() override;
 
     static constexpr int panelWidth = 252;
@@ -339,6 +375,9 @@ private:
     juce::ValueTree project;
 
     GainReductionMeter vu;
+    float grMax = 0.0f, grShownText = 0.0f, grMaxText = 0.0f;   // (Slate: the reduction as numbers)
+    double grMaxAt = 0.0;
+    juce::Rectangle<int> grReadout() const;
     juce::Slider threshold, makeup, attack, release, ratio, mix, grit;
     juce::TextButton inButton { "IN" };
     juce::TextButton colorButton { "COLOR" };   // the console's colour and grit: its VCA and transformers driven
@@ -554,6 +593,7 @@ private:
     std::unique_ptr<ChannelStrip> masterStrip;
     MasterBusCompressorPanel busComp;
     BusCompConsolePanel consolePanel;
+    std::unique_ptr<class MasterSection> masterSection;   // (Slate: the scope, bus compressor, meters and Master Vol beside the master)
     bool needsRebuild = false;
     std::pair<int, int> rows { ChannelStrip::defaultInserts, ChannelStrip::defaultSends };
     bool updateRows();

@@ -1254,6 +1254,7 @@ public:
             theme::Settings t;
             if (only == "neon") { t.skin = theme::Skin::neon; t.levelMeters = 1; t.gridStyle = 3; }
             if (only == "glasslight") t.skin = theme::Skin::glassLight;
+            if (only == "slate") t = theme::slateSettings();
             main.applyTheme (t);
             main.mixer.relayoutStrips();
             pump (main, 300);

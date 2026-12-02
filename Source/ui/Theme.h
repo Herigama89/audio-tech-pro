@@ -93,7 +93,7 @@ namespace riff::theme
     // settings: the colours above are worked out from a skin's own palette and
     // these adjustments, and change while the app runs.
     //==========================================================================
-    enum class Skin { studio, flat, white, xenon, protools, ableton, reaper, neon, glassDark, glassLight };   // neon: High-Contrast Dark Modern (night mode: obsidian, cyan / lime / magenta signal colours)   // the picture's grey console, a flat dark look, or Studio White (your photos' faders, knobs and meters)
+    enum class Skin { studio, flat, white, xenon, protools, ableton, reaper, neon, glassDark, glassLight, slate };   // neon: High-Contrast Dark Modern (night mode: obsidian, cyan / lime / magenta signal colours)   // the picture's grey console, a flat dark look, or Studio White (your photos' faders, knobs and meters)
 
     struct Settings
     {
@@ -172,6 +172,11 @@ namespace riff::theme
     /** Liquid Glass (dark or light): rounded glass keys, slots and strips, lit along their top edges. */
     bool glassSkin();
     bool glassLight();
+    /** Slate: dark slate-blue panels, teal-lit faders, black knurled knobs, slim meters, amber solo and cyan mute
+        (built on the glass skin's keys and slots). */
+    bool slateSkin();
+    /** Slate's own settings (its fader caps, knobs, meters). */
+    Settings slateSettings();
     /** Settings from an older version (the skins since retired): the Liquid Glass theme instead. */
     Settings upgraded (const Settings&);
 

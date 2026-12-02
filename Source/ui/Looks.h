@@ -42,6 +42,11 @@ namespace riff::looks
                          juce::Colour skirt, juce::Colour ring, bool fromCentre, bool enabled);
     juce::Image silverKnobIn (juce::Colour skirt);
 
+    /** The knurled black knob (Slate; knobStyle 9): ridged skirt, a dark cap (or `cap`'s colour), a white pointer,
+        a dotted scale lit in the accent up to the value. */
+    bool drawKnurledKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
+                          bool fromCentre, bool enabled, juce::Colour cap = {});
+
     bool drawCapKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
                       bool fromCentre, bool enabled, juce::Colour section = {}, bool pan = false);
 

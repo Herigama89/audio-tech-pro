@@ -28,10 +28,18 @@ ThemePanel::ThemePanel (theme::Settings initial, std::function<void (const theme
     };
     addChildComponent (sameButton);
 
-    skinBox.addItemList ({ "Liquid Glass Dark", "Liquid Glass Light" }, 1);
+    skinBox.addItemList ({ "Liquid Glass Dark", "Liquid Glass Light", "Slate" }, 1);
     skinBox.onChange = [this]
     {
-        settings.skin = skinBox.getSelectedItemIndex() == 1 ? theme::Skin::glassLight : theme::Skin::glassDark;
+        const auto chosen = skinBox.getSelectedItemIndex();
+        if (chosen == 2)
+            settings = theme::slateSettings();   // (Slate's own faders, knobs and meters)
+        else
+        {
+            if (settings.skin == theme::Skin::slate)
+                settings = theme::Settings();     // (back to the glass's own pieces)
+            settings.skin = chosen == 1 ? theme::Skin::glassLight : theme::Skin::glassDark;
+        }
         // (dark or light for the whole app: the toolbar, editors and MultiMeter follow, and text takes the mode's colours)
         settings.editorTheme.clear();
         settings.toolbarTheme.clear();
@@ -83,20 +91,21 @@ ThemePanel::ThemePanel (theme::Settings initial, std::function<void (const theme
     refreshReaperThemes();
 
     // (Liquid Glass: the Dark VU caps only; knobs LED-ringed or Dark VU; glass keys; the black compression meter)
-    faderBox.addItemList ({ "Dark VU (track colours)", "White glass" }, 1);
+    faderBox.addItemList ({ "Dark VU (track colours)", "White glass", "Slate (teal-lit)" }, 1);
     faderBox.setTooltip ("The fader caps (mixer, track headers, editors), whatever the skin: Xenon with black long-throw caps, say");
     faderBox.onChange = [this]
     {
-        settings.faderStyle = faderBox.getSelectedItemIndex() == 1 ? 10 : 8;
+        settings.faderStyle = faderBox.getSelectedItemIndex() == 1 ? 10 : faderBox.getSelectedItemIndex() == 2 ? 11 : 8;
         changed();
     };
     addAndMakeVisible (faderBox);
 
-    knobBox.addItemList ({ "Liquid Glass (LED ring)", "Dark VU", "Console caps" }, 1);
+    knobBox.addItemList ({ "Liquid Glass (LED ring)", "Dark VU", "Console caps", "Knurled black" }, 1);
     knobBox.setTooltip ("The knobs on the channel strips, track headers, plugins' strips and the bus compressor");
     knobBox.onChange = [this]
     {
-        settings.knobStyle = knobBox.getSelectedItemIndex() == 1 ? 7 : knobBox.getSelectedItemIndex() == 2 ? 8 : -1;
+        const auto k = knobBox.getSelectedItemIndex();
+        settings.knobStyle = k == 1 ? 7 : k == 2 ? 8 : k == 3 ? 9 : -1;
         changed();
     };
     addAndMakeVisible (knobBox);
@@ -176,6 +185,7 @@ ThemePanel::ThemePanel (theme::Settings initial, std::function<void (const theme
     const Preset list[] {
         { "Liquid Glass Dark",  {} },
         { "Liquid Glass Light", [] { theme::Settings s; s.skin = theme::Skin::glassLight; return s; }() },
+        { "Slate", theme::slateSettings() },
     };
     for (const auto& p : list)
     {
@@ -513,9 +523,9 @@ void ThemePanel::addRow (const juce::String& name, double min, double max, doubl
 
 void ThemePanel::refreshControls()
 {
-    skinBox.setSelectedItemIndex (settings.skin == theme::Skin::glassLight ? 1 : 0, juce::dontSendNotification);
-    faderBox.setSelectedItemIndex (settings.faderStyle == 10 ? 1 : 0, juce::dontSendNotification);
-    knobBox.setSelectedItemIndex (settings.knobStyle == 7 ? 1 : settings.knobStyle == 8 ? 2 : 0, juce::dontSendNotification);
+    skinBox.setSelectedItemIndex (settings.skin == theme::Skin::slate ? 2 : settings.skin == theme::Skin::glassLight ? 1 : 0, juce::dontSendNotification);
+    faderBox.setSelectedItemIndex (settings.faderStyle == 10 ? 1 : settings.faderStyle == 11 ? 2 : 0, juce::dontSendNotification);
+    knobBox.setSelectedItemIndex (settings.knobStyle == 7 ? 1 : settings.knobStyle == 8 ? 2 : settings.knobStyle == 9 ? 3 : 0, juce::dontSendNotification);
     buttonBox.setSelectedItemIndex (0, juce::dontSendNotification);
     meterBox.setSelectedItemIndex (0, juce::dontSendNotification);
     stripVuButton.setToggleState (settings.stripVu, juce::dontSendNotification);

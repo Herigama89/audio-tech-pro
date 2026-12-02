@@ -360,7 +360,7 @@ std::unique_ptr<PlaybackGraph> ProjectPlayer::buildGraph (double sampleRate)
                 }
                 for (const auto& send : model::sendsOf (model::findChain (project, trackId)))
                     if (auto it = busIndex.find (send[ids::target].toString()); it != busIndex.end())
-                        t.sends.push_back ({ it->second, (float) (double) send.getProperty (ids::level, 1.0), (bool) send[ids::pre] });
+                        t.sends.push_back ({ it->second, (bool) send[ids::bypass] ? 0.0f : (float) (double) send.getProperty (ids::level, 1.0), (bool) send[ids::pre] });
                 graph->tracks.push_back (std::move (t));
                 latencies.push_back (0);
                 continue;
@@ -397,7 +397,7 @@ std::unique_ptr<PlaybackGraph> ProjectPlayer::buildGraph (double sampleRate)
         {
             auto it = busIndex.find (send[ids::target].toString());
             if (it != busIndex.end())
-                t.sends.push_back ({ it->second, (float) (double) send.getProperty (ids::level, 1.0), (bool) send[ids::pre] });
+                t.sends.push_back ({ it->second, (bool) send[ids::bypass] ? 0.0f : (float) (double) send.getProperty (ids::level, 1.0), (bool) send[ids::pre] });
         }
         t.receivesLiveMidi = t.isInstrument && track[ids::id].toString() == liveMidiTrackId;
 

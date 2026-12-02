@@ -7,7 +7,7 @@ if(NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the app runs on")
 endif()
 
-project(AudioTechPro VERSION 1.26.1 LANGUAGES C CXX)
+project(AudioTechPro VERSION 1.27.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -284,6 +284,7 @@ set(RIFF_UI_SOURCES
     Source/ui/PluginHostPanel.cpp
     Source/ui/AudioSuitePanel.cpp
     Source/ui/MultiMeter.cpp
+    Source/ui/MasterSection.cpp
     Source/ui/StartupSplash.cpp
     Source/MainAudioDevices.cpp
     Source/ui/Theme.cpp

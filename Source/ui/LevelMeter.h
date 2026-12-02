@@ -214,8 +214,21 @@ public:
             g.drawText (label, area.removeFromBottom (16), juce::Justification::centred);
         }
 
-        // Black housing with two LED columns
+        // Black housing with two LED columns (Slate: no housing, the slim bars on the strip)
         auto housing = area.toFloat();
+        if (theme::slateSkin())
+        {
+            g.setColour (theme::stripFace);
+            g.fillRect (housing);
+            const auto [colL, colR] = columns();
+            g.setColour (juce::Colour (0xff11181d));
+            g.fillRoundedRectangle (colL.toFloat(), 1.0f);
+            g.fillRoundedRectangle (colR.toFloat(), 1.0f);
+            const auto shownL = inLayers ? 0 : litL, shownR = inLayers ? 0 : litR;
+            drawSmooth (g, colL, shownL, inLayers ? 0 : peakSegL);
+            drawSmooth (g, colR, shownR, inLayers ? 0 : peakSegR);
+            return;
+        }
         g.setColour (juce::Colour (0xff0d0e10));
         if (isOpaque())
             g.fillRect (housing);
@@ -265,7 +278,9 @@ private:
 
     std::pair<juce::Rectangle<int>, juce::Rectangle<int>> columns() const
     {
-        const auto inner = getLocalBounds().withTrimmedBottom (label.isNotEmpty() ? 16 : 0).reduced (2, 3);
+        auto inner = getLocalBounds().withTrimmedBottom (label.isNotEmpty() ? 16 : 0).reduced (2, 3);
+        if (theme::slateSkin() && inner.getWidth() > 8)
+            inner = inner.withSizeKeepingCentre (8, inner.getHeight());   // (Slate: two slim 3 px bars)
         const auto columnWidth = juce::jmax (1, (inner.getWidth() - 2) / 2);
         return { inner.withWidth (columnWidth), inner.withTrimmedLeft (columnWidth + 2).withWidth (columnWidth) };
     }

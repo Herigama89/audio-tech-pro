@@ -278,6 +278,33 @@ namespace
         return fromTable (values, c, fallback);
     }
 
+    /** Slate: slate-blue panels, teal highlights, amber solo and cyan mute, light text. */
+    juce::Colour slateValue (const juce::Colour* c, juce::Colour fallback)
+    {
+        using namespace juce;
+        static const SkinTable values {
+            { &background, Colour (0xff18232b) }, { &toolbar, Colour (0xff22303a) }, { &toolbarDark, Colour (0xff1c2830) },
+            { &panel, Colour (0xff1f2c35) }, { &laneA, Colour (0xff1a262e) }, { &laneB, Colour (0xff1d2a33) },
+            { &outline, Colour (0xff33454f) }, { &gridBar, Colour (0xff3b4d57) }, { &gridBeat, Colour (0xff24323b) },
+            { &text, Colour (0xffdfe8ec) }, { &dimText, Colour (0xff8fa2ad) }, { &accent, Colour (0xff3fd3d6) },
+            { &selection, Colour (0xff1f4a52) }, { &meterGreen, Colour (0xff2fc25a) }, { &meterAmber, Colour (0xfff2c23a) },
+            { &meterRed, Colour (0xffff3b30) },
+            { &cream, Colour (0xff273743) }, { &creamShade, Colour (0xff222f39) }, { &creamDeep, Colour (0xff151f25) },
+            { &ink, Colour (0xffdfe8ec) }, { &inkDim, Colour (0xff8fa2ad) }, { &gold, Colour (0xff3fd3d6) }, { &goldDark, Colour (0xff2a9ea1) },
+            { &ruler, Colour (0xff1d2a33) }, { &rulerDark, Colour (0xff18232b) },
+            { &console, Colour (0xff1a252d) }, { &consoleShade, Colour (0xff16212a) }, { &consoleDark, Colour (0xff0f171c) },
+            { &slotDark, Colour (0xff151f25) }, { &stripFace, Colour (0xff253540) }, { &stripFaceLow, Colour (0xff222f39) },
+            { &stripEdge, Colour (0xff111924) }, { &stripInk, Colour (0xffdfe8ec) }, { &stripInkDim, Colour (0xff8fa2ad) },
+            { &stripSlot, Colour (0xff151f25) }, { &stripSlotOn, Colour (0xff2b4250) }, { &knobArc, Colour (0xff3fd3d6) },
+            { &lcd, Colour (0xff121b20) }, { &lcdText, Colour (0xffeef4f6) }, { &lcdDim, Colour (0xff8fa2ad) },
+            { &knobCream, Colour (0xffe8f0f3) }, { &knobBlue, Colour (0xff3fd3d6) }, { &knobRed, Colour (0xffe0524a) },
+            { &knobBlack, Colour (0xff3fd3d6) }, { &neon, Colour (0xff3fd3d6) },
+            { &mute, Colour (0xff38d5df) }, { &solo, Colour (0xfff2ae2e) }, { &danger, Colour (0xffff453a) },
+            { &waveform, Colour (0xff0d161b) }, { &locators, Colour (0xfff2ae2e) }, { &markers, Colour (0xff3a4a54) },
+        };
+        return fromTable (values, c, fallback);
+    }
+
     /** A REAPER theme's colours (its .ReaperTheme file), by what each of ours is for. */
     juce::Colour reaperValue (const juce::Colour* c, juce::Colour fallback)
     {
@@ -561,6 +588,7 @@ void applyColours (const Settings& s)
             case Skin::neon:     return neonValue (e.colour, e.flat);
             case Skin::glassDark:  return glassDarkValue (e.colour, e.flat);
             case Skin::glassLight: return glassLightValue (e.colour, e.flat);
+            case Skin::slate:      return slateValue (e.colour, e.flat);
             case Skin::flat:     return e.flat;
             case Skin::studio:   break;
         }
@@ -676,19 +704,45 @@ void shadeGridSpan (juce::Graphics& g, float x0, float x1, float top, float heig
 bool imageSkin() { return settingsNow().skin == Skin::studio; }
 bool whiteSkin() { return settingsNow().skin == Skin::white; }
 bool xenonSkin() { return settingsNow().skin == Skin::xenon; }
-bool glassSkin() { const auto k = settingsNow().skin; return k == Skin::glassDark || k == Skin::glassLight; }
+bool glassSkin() { const auto k = settingsNow().skin; return k == Skin::glassDark || k == Skin::glassLight || k == Skin::slate; }
 bool glassLight() { return settingsNow().skin == Skin::glassLight; }
+bool slateSkin() { return settingsNow().skin == Skin::slate; }
+
+Settings slateSettings()
+{
+    Settings s;
+    s.skin = Skin::slate;
+    s.faderStyle = 11;      // (the teal-lit slate cap)
+    s.knobStyle = 9;        // (black knurled knobs)
+    s.meterStyle = 1;
+    s.levelMeters = 1;      // (slim smooth meters)
+    s.stripVu = false;      // (the gain reduction beside the fader instead)
+    s.trackColouring = 0;
+    s.gridStyle = 0;
+    return s;
+}
 
 Settings upgraded (const Settings& s)
 {
     // (the skins before Liquid Glass are retired: their settings become the Liquid Glass theme, dark or light by the old one's lightness)
+    if (s.skin == Skin::slate)
+    {
+        auto slate = s;
+        if (slate.faderStyle != 11 && slate.faderStyle != 8) slate.faderStyle = 11;
+        if (slate.knobStyle != 9 && slate.knobStyle != 7 && slate.knobStyle != 8 && slate.knobStyle != -1) slate.knobStyle = 9;
+        slate.buttonStyle = -1;
+        for (auto* area : { &slate.editorTheme, &slate.toolbarTheme, &slate.meterTheme })
+            if (area->isNotEmpty() && Settings::fromString (*area).skin != Skin::slate)
+                area->clear();
+        return slate;
+    }
     if (s.skin == Skin::glassDark || s.skin == Skin::glassLight)
     {
         // (an area with an older skin's theme of its own: back to the main one, so the whole app is glass)
         auto glass = s;
         // (the pieces: the Dark VU caps, LED-ring or Dark VU knobs, glass keys, the black compression meter)
-        if (glass.faderStyle != 10) glass.faderStyle = 8;   // (Dark VU caps in track colours, or white glass)
-        if (glass.knobStyle != 7 && glass.knobStyle != 8) glass.knobStyle = -1;
+        if (glass.faderStyle != 10 && glass.faderStyle != 11) glass.faderStyle = 8;   // (Dark VU caps in track colours, or white glass)
+        if (glass.knobStyle != 7 && glass.knobStyle != 8 && glass.knobStyle != 9) glass.knobStyle = -1;
         glass.buttonStyle = -1;
         glass.meterStyle = 1;
         for (auto* area : { &glass.editorTheme, &glass.toolbarTheme, &glass.meterTheme })
@@ -730,7 +784,7 @@ int faderStyle()
 int waveformMode()
 {
     const auto& s = editorSettings();
-    return s.waveMode >= 0 ? s.waveMode : (s.skin == Skin::xenon || s.skin == Skin::neon ? 2 : (s.skin == Skin::protools || s.skin == Skin::ableton) ? 1 : 0);
+    return s.waveMode >= 0 ? s.waveMode : (s.skin == Skin::xenon || s.skin == Skin::neon ? 2 : (s.skin == Skin::protools || s.skin == Skin::ableton || s.skin == Skin::slate) ? 1 : 0);
 }
 juce::Colour waveformA()
 {
@@ -787,7 +841,7 @@ Settings Settings::fromString (const juce::String& text)
     const auto v = juce::StringArray::fromTokens (text, ";", "");
     if (v.size() < 9)
         return s;
-    s.skin = (Skin) juce::jlimit (0, (int) Skin::glassLight, v[0].getIntValue());
+    s.skin = (Skin) juce::jlimit (0, (int) Skin::slate, v[0].getIntValue());
     s.hue = juce::jlimit (-180.0f, 180.0f, v[1].getFloatValue());
     s.saturation = juce::jlimit (0.0f, 2.0f, v[2].getFloatValue());
     s.lightness = juce::jlimit (-1.0f, 1.0f, v[3].getFloatValue());

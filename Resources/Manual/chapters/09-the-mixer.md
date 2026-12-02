@@ -27,8 +27,8 @@ Press `X` to show the mixer under the tracks, or `Cmd/Ctrl+2` for the mixer in i
 4. **Mute and Solo**.
 5. **Setting** - copy, paste or reset this channel strip; save it as a patch or load one.
 6. **Input** - what the track records or plays (an interface input, or the instrument). The round key beside it switches mono (one circle) and stereo (two).
-7. **Inserts** - effects on this track, played top to bottom. Click an empty slot to add an effect, or click a used slot to open it. Right-click a slot to bypass or remove it.
-8. **Sends** - send some of the track to an aux bus (for a shared reverb or delay). Click to choose the bus; the knob sets how much (`Option/Alt`-click or double-click for -20 dB).
+7. **Inserts** - effects on this track, played top to bottom. Click an empty slot to add an effect, or click a used slot to open it. Click the **power button** at the left of a used slot to bypass the effect (the button goes grey); click it again to switch it back on. Right-click a slot to bypass or remove it.
+8. **Sends** - send some of the track to an aux bus (for a shared reverb or delay). Click to choose the bus; the knob sets how much (`Option/Alt`-click or double-click for -20 dB). The **power button** at the left of a send switches it off and on.
 9. **Output** - where the track goes: the Stereo Out (St Out), a bus, or other outputs of your interface (Output 3-4 and so on).
 10. **Preamp (PRE)** - a class-A transformer console preamp. Its gain (0 to +30 dB) turns the channel up, and the harder it's driven the more it colours: thicker lows, warm harmonics, a softer top. Pull the fader down to taste.
 11. **Tape** - runs the channel through an analog tape machine: saturation, the low-end bump, the softened top. The knob is the drive (double-click for 35%); right-click TAPE for the tape speed.
