@@ -4,6 +4,7 @@
 #include "ui/InsertBar.h"
 #include "ui/EffectDesigns.h"
 #include "MainComponent.h"
+#include "ui/ToolPanel.h"
 #include "engine/Wav64.h"
 #include "ui/StudioPanel.h"
 #include "model/StudioState.h"
@@ -658,6 +659,7 @@ MainComponent::MainComponent (bool openAudioDevice)
         showControlBar = settings->getBoolValue ("viewControlBar", true);
         showToolbarRow = settings->getBoolValue ("viewFunctionToolbar", false);
         showStatusBar = settings->getBoolValue ("viewStatusBar", true);
+        showToolPanel = settings->getBoolValue ("viewToolPanel", true);
         showMeters = settings->getBoolValue ("viewMeters", true);
         showTrackHeaders = settings->getBoolValue ("viewTrackHeaders", true);
         TrackHeader::showInserts = settings->getBoolValue ("viewHeaderInserts", false);
@@ -1282,6 +1284,23 @@ void MainComponent::resized()
 
     // Status line
     statusLabel.setBounds (showStatusBar ? area.removeFromBottom (statusHeight).reduced (10, 0) : juce::Rectangle<int>());
+
+    // Slate: the tools and media down the right of the tracks area
+    if (toolPanel == nullptr)
+    {
+        toolPanel = std::make_unique<ToolPanel>();
+        toolPanel->currentTool = [this] { return timeline.tool; };
+        toolPanel->onTool = [this] (TimelineState::Tool t) { setTool (t); };
+        toolPanel->onMedia = [this] (int which)
+        {
+            commandManager.invokeDirectly (which == 0 ? commands::showBrowser : which == 1 ? commands::showLoopBrowser : commands::showLibrary, false);
+        };
+        toolPanel->onClose = [this] { commandManager.invokeDirectly (commands::toggleToolPanel, false); };
+        addChildComponent (*toolPanel);
+    }
+    toolPanel->setVisible (theme::slateSkin() && showToolPanel);
+    if (toolPanel->isVisible())
+        toolPanel->setBounds (area.removeFromRight (ToolPanel::preferredWidth));
 
     // The Claude panel down the right side
     if (assistantPanel != nullptr && assistantPanel->isVisible())

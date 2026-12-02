@@ -45,7 +45,7 @@ namespace riff::commands
         showManual = 0x3201, openManualPdf,
         showConsoleView = 0x3301, showAnalogConsole,
         newSamplerTrack = 0x3311, newStudioDrums, newStudioKeys, newStudioBass, newStudioGuitar, newBeatPad,
-        deleteUnusedAudio = 0x3321, showDashboard
+        deleteUnusedAudio = 0x3321, showDashboard, toggleToolPanel
     };
 
     struct Info

@@ -447,6 +447,8 @@ private:
 
     // View > Show / Hide (kept between sessions)
     bool showControlBar = true, showToolbarRow = false, showStatusBar = true, showMeters = true, showTrackHeaders = true;
+    bool showToolPanel = true;   // (Slate: the tools and media down the right)
+    std::unique_ptr<class ToolPanel> toolPanel;
     int barHeight() const;
     void setPanelShown (const juce::String& key, bool& flag, bool shown);
     void applyPanelVisibility();

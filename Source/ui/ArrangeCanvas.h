@@ -209,6 +209,7 @@ private:
     juce::ValueTree regionAt (juce::Point<float> pos, int& trackIndexOut) const;
     void paintRuler (juce::Graphics& g);
     void paintGrid (juce::Graphics& g);
+    static juce::Colour slateRegionColour (juce::Colour trackColour);
     void paintRegion (juce::Graphics& g, const juce::ValueTree& region, int trackIndex);
     juce::String regionLabel (const juce::ValueTree& region);
     void paintLoopRepeats (juce::Graphics& g, const juce::ValueTree& region, int trackIndex);

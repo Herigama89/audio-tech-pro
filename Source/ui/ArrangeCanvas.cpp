@@ -1257,8 +1257,9 @@ void ArrangeCanvas::paintRegionLabels (juce::Graphics& g)
             const bool missing = ! isMidi && ! fileExists (juce::File (region[ids::file].toString()));
             const auto base = missing ? theme::danger : (model::isRegionMuted (region) ? juce::Colour (0xff6b6b70) : model::trackColour (track));
             const bool glass = theme::glassRegions() && ! missing;
-            g.setColour (glass && theme::glassSkin() ? (theme::glassLight() ? base.darker (0.55f) : base.brighter (0.7f))
-                                                     : glass ? theme::text : juce::Colour (0xff15161a));
+            g.setColour (theme::slateSkin() && ! missing ? juce::Colour (0xff0d161b).withAlpha (0.85f)
+                         : glass && theme::glassSkin() ? (theme::glassLight() ? base.darker (0.55f) : base.brighter (0.7f))
+                                                       : glass ? theme::text : juce::Colour (0xff15161a));
             const juce::Graphics::ScopedSaveState keep (g);
             g.reduceClipRegion (lanes.getSmallestIntegerContainer());
             g.drawText (regionLabel (region), textArea, juce::Justification::centredLeft, true);
@@ -1297,6 +1298,13 @@ void ArrangeCanvas::paintLoopRepeats (juce::Graphics& g, const juce::ValueTree& 
             g.drawRoundedRectangle (ghost.reduced (1.0f), 3.0f, 1.0f);
         }
     }
+}
+
+juce::Colour ArrangeCanvas::slateRegionColour (juce::Colour trackColour)
+{
+    // (light, a little softened: the region reads as the track's colour and a dark waveform shows on it)
+    return trackColour.withSaturation (juce::jmin (0.75f, trackColour.getSaturation() * 0.85f))
+                      .withBrightness (juce::jmax (0.86f, trackColour.getBrightness()));
 }
 
 void ArrangeCanvas::paintRegion (juce::Graphics& g, const juce::ValueTree& region, int trackIndex)
@@ -1382,6 +1390,18 @@ void ArrangeCanvas::paintRegion (juce::Graphics& g, const juce::ValueTree& regio
         g.setColour (juce::Colours::white.withAlpha (light ? 0.7f : 0.3f));
         g.drawLine (pane.getX() + corner, pane.getY() + 1.0f, pane.getRight() - corner, pane.getY() + 1.0f, 1.0f);
         g.setColour (light ? base.darker (0.55f) : base.brighter (0.7f));
+    }
+    else if (theme::slateSkin() && ! missing)
+    {
+        // Slate: a flat light region in the track's colour (pastel), a hairline edge, the name and waveform dark on it
+        const auto fill = slateRegionColour (base);
+        const auto shown = bounds.getIntersection (g.getClipBounds().toFloat().expanded (4.0f, 0.0f));
+        const auto body = bounds.withLeft (juce::jmax (bounds.getX(), shown.getX() - 4.0f)).withRight (juce::jmin (bounds.getRight(), shown.getRight() + 4.0f));
+        g.setColour (fill);
+        g.fillRoundedRectangle (body, 2.5f);
+        g.setColour (fill.darker (0.45f));
+        g.drawRoundedRectangle (body.reduced (0.5f), 2.5f, 1.0f);
+        g.setColour (juce::Colour (0xff0d161b).withAlpha (0.85f));
     }
     else if (glass)
     {

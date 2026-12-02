@@ -4,6 +4,7 @@
 #include "ui/Eco.h"
 #include "ui/ManualPanel.h"
 #include "MainComponent.h"
+#include "ui/ToolPanel.h"
 #include "engine/studio/Studio.h"
 #include "ui/ToolChooser.h"
 #include "ui/ToolIcons.h"
@@ -128,6 +129,7 @@ void MainComponent::getCommandInfo (juce::CommandID id, juce::ApplicationCommand
         case commands::toggleQuickHelp: info.setTicked (quickHelpShown); break;
         case commands::waveformZoom:    info.setTicked (timeline.waveformZoom > 1.0f); break;
         case commands::toggleStatusBar: info.setTicked (showStatusBar); break;
+        case commands::toggleToolPanel: info.setTicked (showToolPanel); info.setActive (theme::slateSkin()); break;
         case commands::toggleMeters:    info.setTicked (showMeters); break;
         case commands::toggleGpuDrawing:
             info.setTicked (gpuDrawing);
@@ -307,6 +309,7 @@ bool MainComponent::perform (const InvocationInfo& info)
         case commands::toggleControlBar:       setPanelShown ("viewControlBar", showControlBar, ! showControlBar); break;
         case commands::toggleToolbar:          setPanelShown ("viewFunctionToolbar", showToolbarRow, ! showToolbarRow); break;
         case commands::toggleStatusBar:        setPanelShown ("viewStatusBar", showStatusBar, ! showStatusBar); break;
+        case commands::toggleToolPanel:        setPanelShown ("viewToolPanel", showToolPanel, ! showToolPanel); break;
         case commands::toggleMeters:           setPanelShown ("viewMeters", showMeters, ! showMeters); break;
         case commands::toggleLayerMeters:
             appProperties.getUserSettings()->setValue ("layerMeters", ! riff::layers::available());
@@ -612,7 +615,7 @@ juce::PopupMenu MainComponent::menuFor (int index)
             // As in Logic: show or hide each panel of the main window.
             add ({ commands::toggleControlBar, commands::toggleToolbar, commands::toggleInspector, commands::showSmartControls,
                    commands::showLibrary, commands::showMixer, commands::showPianoRoll, commands::showLoopBrowser,
-                   commands::toggleTrackHeaders, commands::toggleHeaderInserts, commands::toggleHeaderIO, commands::toggleMeters, commands::toggleStatusBar, commands::toggleGpuDrawing, commands::toggleEco });
+                   commands::toggleTrackHeaders, commands::toggleHeaderInserts, commands::toggleHeaderIO, commands::toggleMeters, commands::toggleStatusBar, commands::toggleToolPanel, commands::toggleGpuDrawing, commands::toggleEco });
             menu.addSeparator();
             add ({ commands::showAllPanels, commands::hideAllPanels });
             menu.addSeparator();
@@ -1405,6 +1408,7 @@ void MainComponent::showToolMenu (bool withShortcuts)
 void MainComponent::setTool (TimelineState::Tool tool)
 {
     timeline.tool = tool;
+    if (toolPanel != nullptr) toolPanel->refresh();
     canvas.setMouseCursor (toolicons::cursor (tool));
     toolBox.setSelectedId ((int) tool + 1, juce::dontSendNotification);
     statusLabel.setText (toolBox.getText() + " tool", juce::dontSendNotification);

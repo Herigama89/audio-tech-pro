@@ -140,6 +140,7 @@ Every command, by menu, with its keys. `Cmd/Ctrl` is Cmd on a Mac and Ctrl on Wi
 - **Show Control Bar** - The bar along the top (display, transport, tools): show or hide it
 - **Show Toolbar** - A row of keys for the common edits (split, join, repeat, quantize, bounce, freeze...)
 - **Show Status Bar** - The line of hints along the bottom
+- **Show Tool Panel** - Slate: the tools and media down the right of the tracks area
 - **Draw with the Graphics Card** - The window is drawn by the graphics card (smooth meters and scrolling with many tracks) instead of the processor
 - **Show Input and Output Meters** - The meters to the right of the tracks
 - **Show Track Headers** - The track names, buttons and faders at the left of the tracks

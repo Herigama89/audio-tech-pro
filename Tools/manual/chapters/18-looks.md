@@ -29,7 +29,8 @@ title: Looks and Themes
 - **Knobs** - black, with a knurled edge, a white pointer and a dotted scale that lights teal up to the setting.
 - **Meters** - two slim smooth bars beside each fader (green, yellow from -12 dB, red over 0), with a thin peak line, and the gain reduction as a slim amber bar beside them.
 - **Keys** - **Solo** amber, **Mute** cyan.
-- **Regions** - filled in the track's colour with dark waveforms.
+- **Regions** - flat and light in the track's colour, with the name and waveform dark on them.
+- **The Tool Panel** - down the right of the tracks area: **Editor**, every tool in a list (click one to use it; the one in use is lit), and **Media**, which opens the **Browser**, the **Loop Browser** and the **Library**. **View > Show Tool Panel** shows or hides it (or click its X).
 - **The master section** - beside the master strip, a column with four keys at the top: **Scope**, **Bus Comp**, **MultiMeter** and **LUFS**. Each shows or hides its part; when they don't all fit, the column scrolls.
   - **Stereo Scope** - the mix's stereo image.
   - **Bus Compressor** - the master bus compressor, with how much it's taking off now (**GR**) and the most in the last 2 seconds (**max**).
