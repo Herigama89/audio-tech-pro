@@ -140,6 +140,7 @@ MultiMeterPanel::MultiMeterPanel (AudioEngine& e, std::function<int (float*, flo
     showGoniometer (false);
     setSize (1000, 660);
     startTimerHz (30);
+    screenFrames = std::make_unique<juce::VBlankAttachment> (this, [this] { lastFrameMs = juce::Time::getMillisecondCounterHiRes(); tick(); });
 }
 
 MultiMeterPanel::~MultiMeterPanel()
@@ -156,7 +157,7 @@ void MultiMeterPanel::showGoniometer (bool gonio)
     repaint();
 }
 
-void MultiMeterPanel::timerCallback()
+void MultiMeterPanel::tick()
 {
     RIFF_PROFILE ("MultiMeter update");
     const auto rate = engine.getSampleRate() > 0.0 ? engine.getSampleRate() : 48000.0;
@@ -178,7 +179,7 @@ void MultiMeterPanel::take (const float* l, const float* r, int n)
         preparedRate = 48000.0;
     }
     const auto now = juce::Time::getMillisecondCounterHiRes() * 0.001;
-    const auto dt = (float) juce::jlimit (0.005, 0.25, lastTime > 0.0 ? now - lastTime : 1.0 / 30.0);
+    const auto dt = (float) juce::jlimit (0.002, 0.25, lastTime > 0.0 ? now - lastTime : 1.0 / 30.0);
     lastTime = now;
 
     if (n > 0)

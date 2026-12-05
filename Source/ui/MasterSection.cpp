@@ -458,7 +458,8 @@ MasterSection::MasterSection (AudioEngine& e, juce::UndoManager& um, MasterBusCo
     content.addChildComponent (hint);
     loudnessView->setTooltip ("Double-click to start the measurement again");
     volume->setTooltip ("Master Vol: the master fader. Drag up and down (Shift: finer), double-click for 0 dB");
-    startTimerHz (30);
+    startTimerHz (30);   // (only when the screen's frames don't come)
+    screenFrames = std::make_unique<juce::VBlankAttachment> (this, [this] { frame(); });
 }
 
 MasterSection::~MasterSection()
@@ -568,6 +569,16 @@ void MasterSection::visibilityChanged()
 
 void MasterSection::timerCallback()
 {
+    if (juce::Time::getMillisecondCounterHiRes() - lastFrameMs < 250.0)
+        return;
+    frame();
+}
+
+void MasterSection::frame()
+{
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    const auto seconds = juce::jlimit (0.002, 0.25, lastFrameMs > 0.0 ? (now - lastFrameMs) * 0.001 : 1.0 / 60.0);
+    lastFrameMs = now;
     if (! isShowing())
         return;
     if (! tapOn)
@@ -577,7 +588,6 @@ void MasterSection::timerCallback()
     }
     const auto n = mastertap::read (engine, this, readL.data(), readR.data(), (int) readL.size());
     const auto rate = engine.getSampleRate() > 0.0 ? engine.getSampleRate() : 48000.0;
-    const auto seconds = 1.0 / 30.0;
     if (shows (scope)) scopeView->take (readL.data(), readR.data(), n);
     if (shows (meter)) meterView->take (readL.data(), readR.data(), n, rate, seconds);
     loudnessView->take (readL.data(), readR.data(), n, rate, seconds);   // (measured even when hidden: integrated loudness needs it all)

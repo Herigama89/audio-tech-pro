@@ -41,7 +41,10 @@ public:
 
 private:
     friend class SnapshotTool;
-    void timerCallback() override;
+    void timerCallback() override { if (juce::Time::getMillisecondCounterHiRes() - lastFrameMs >= 250.0) tick(); }   // (only when the screen's frames don't come)
+    void tick();
+    std::unique_ptr<juce::VBlankAttachment> screenFrames;   // (updated with every frame the screen shows)
+    double lastFrameMs = 0.0;
     void take (const float* left, const float* right, int n);   // (also used by the snapshot tool)
     void analyse (double seconds);
     void showGoniometer (bool gonio);

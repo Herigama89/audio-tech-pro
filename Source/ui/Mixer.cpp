@@ -3642,11 +3642,10 @@ void MixerPanel::screenFrame()
     // second, never two updates in one frame and none in the next (the stutter a free-running timer gives)
     const auto now = juce::Time::getMillisecondCounterHiRes();
     lastScreenFrameMs = now;
-    // (every frame up to 60 a second - Logic's meters move with the screen; Eco mode: 30)
-    const auto period = eco::active() ? 1000.0 / 30.0 : 1000.0 / 60.0;
-    if (now - lastMeterFrameMs < period - 4.0)
+    // (every frame the screen shows - 60, 120 or 144 a second, as the display runs; Eco mode: 30)
+    if (eco::active() && now - lastMeterFrameMs < 1000.0 / 30.0 - 4.0)
         return;
-    const auto elapsed = juce::jlimit (1000.0 / 120.0, 100.0, now - lastMeterFrameMs);
+    const auto elapsed = juce::jlimit (1000.0 / 500.0, 100.0, now - lastMeterFrameMs);
     lastMeterFrameMs = now;
     LevelMeter::frameTicks = (float) (elapsed * 30.0 / 1000.0);
     update();

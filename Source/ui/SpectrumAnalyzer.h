@@ -40,7 +40,10 @@ public:
     std::vector<float> analyse (const float* samples, int numSamples, double rate);
 
 private:
-    void timerCallback() override;
+    void timerCallback() override { if (juce::Time::getMillisecondCounterHiRes() - lastFrameMs >= 250.0) tick(); }   // (only when the screen's frames don't come)
+    void tick();
+    std::unique_ptr<juce::VBlankAttachment> screenFrames;   // (updated with every frame the screen shows)
+    double lastFrameMs = 0.0;
     void computeBands (double rate);
 
     std::function<int (float*, int)> source;

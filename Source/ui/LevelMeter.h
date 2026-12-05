@@ -98,13 +98,13 @@ public:
         {
             seenReset = resetGeneration();
             peakL = peakR = 0.0f;
-            clipHold = 0;
+            clipHold = 0.0f;
             repaintbatch::request (*this);
         }
         // Silent and already dark: nothing to draw (many quiet meters cost nothing).
         if (wantsLayers && (peakSegL > 0 || peakSegR > 0) && left < 1.0e-4f && right < 1.0e-4f)
             updateLayers();   // (a held peak's layer follows the meter when it scrolls)
-        if (left < 1.0e-4f && right < 1.0e-4f && levelL < 1.0e-4f && levelR < 1.0e-4f && clipHold == 0
+        if (left < 1.0e-4f && right < 1.0e-4f && levelL < 1.0e-4f && levelR < 1.0e-4f && ! clipLit()
             && (b.holdTicks < 0 || (peakL < 1.0e-4f && peakR < 1.0e-4f)))
             return;
         const auto release = std::pow (b.release, frameTicks);
@@ -112,11 +112,11 @@ public:
         levelR = juce::jmax (right, levelR * release);
         if (levelL < 1.0e-4f) levelL = 0.0f;
         if (levelR < 1.0e-4f) levelR = 0.0f;
-        const auto wasClipped = clipHold != 0;
+        const auto wasClipped = clipLit();
         if (juce::jmax (left, right) >= 0.999f)
-            clipHold = b.holdTicks < 0 ? -1 : juce::jmax (60, b.holdTicks);   // the clip light: as long as the peaks (2 s at least)
+            clipHold = b.holdTicks < 0 ? -1.0f : (float) juce::jmax (60, b.holdTicks);   // the clip light: as long as the peaks (2 s at least)
         else if (clipHold > 0)
-            clipHold = juce::jmax (0, clipHold - juce::jmax (1, juce::roundToInt (frameTicks)));
+            clipHold = juce::jmax (0.0f, clipHold - frameTicks);
 
         // The peak marks: held, then falling back with the bars
         auto updatePeak = [&b, release] (float level, float& peak, float& age)
@@ -142,7 +142,7 @@ public:
         // As layers (macOS): the graphics card moves the lit bars, nothing is drawn again
         if (wantsLayers && updateLayers())
             return;
-        if (changed || wasClipped != (clipHold != 0) || photoLeds)
+        if (changed || wasClipped != (clipLit()) || photoLeds)
             repaintbatch::request (*this);
     }
 
@@ -244,16 +244,16 @@ public:
         const auto barWidth = (bars.getWidth() - 2.0f) / 2.0f;
         if (photoLeds && theme::xenonSkin())
         {
-            drawXenonBar (g, bars.removeFromLeft (barWidth), levelL, clipHold != 0);
+            drawXenonBar (g, bars.removeFromLeft (barWidth), levelL, clipLit());
             bars.removeFromLeft (2.0f);
-            drawXenonBar (g, bars.removeFromLeft (barWidth), levelR, clipHold != 0);
+            drawXenonBar (g, bars.removeFromLeft (barWidth), levelR, clipLit());
             return;
         }
         if (photoLeds && theme::whiteSkin())
         {
-            drawPhotoBar (g, bars.removeFromLeft (barWidth), levelL, clipHold != 0);
+            drawPhotoBar (g, bars.removeFromLeft (barWidth), levelL, clipLit());
             bars.removeFromLeft (2.0f);
-            drawPhotoBar (g, bars.removeFromLeft (barWidth), levelR, clipHold != 0);
+            drawPhotoBar (g, bars.removeFromLeft (barWidth), levelR, clipLit());
             return;
         }
         // The LED columns: drawn once (dark and lit) for this size, then each frame just the two pictures,
@@ -374,6 +374,9 @@ private:
     int segmentCount() const
     {
         const auto h = (float) getHeight() - (label.isNotEmpty() ? 16.0f : 0.0f) - 6.0f;
+        // (smooth bars: one step a pixel, so they glide at the screen's full frame rate - not in 4-pixel jumps)
+        if (theme::levelMeters() == 1 || theme::slateSkin())
+            return juce::jmax (1, (int) h);
         return juce::jmax (1, (int) ((h + gap) / (segment + gap)));
     }
     int segmentsLit (float linear) const
@@ -568,7 +571,9 @@ private:
 
     juce::String label;
     bool photoLeds = false;
-    int clipHold = 0, litL = 0, litR = 0, peakSegL = 0, peakSegR = 0;
+    float clipHold = 0.0f;   // (30ths of a second left; -1 for ever)
+    bool clipLit() const noexcept { return clipHold > 0.0f || clipHold < 0.0f; }
+    int litL = 0, litR = 0, peakSegL = 0, peakSegR = 0;
     float peakAgeL = 0.0f, peakAgeR = 0.0f;
     float levelL = 0, levelR = 0, peakL = 0, peakR = 0;
     static int& resetGeneration() { static int g = 0; return g; }

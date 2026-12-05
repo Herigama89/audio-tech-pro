@@ -30,6 +30,7 @@ SpectrumAnalyzer::SpectrumAnalyzer (std::function<int (float*, int)> s, std::fun
     setInterceptsMouseClicks (false, false);
     setOptions (options);
     startTimerHz (30);
+    screenFrames = std::make_unique<juce::VBlankAttachment> (this, [this] { lastFrameMs = juce::Time::getMillisecondCounterHiRes(); tick(); });
 }
 
 void SpectrumAnalyzer::setOptions (const Options& o)
@@ -119,7 +120,7 @@ std::vector<float> SpectrumAnalyzer::analyse (const float* samples, int numSampl
     return bandDb;
 }
 
-void SpectrumAnalyzer::timerCallback()
+void SpectrumAnalyzer::tick()
 {
     RIFF_PROFILE ("Analyzer update");
     // (each analyser its own count: shared, two would starve each other in Eco mode)

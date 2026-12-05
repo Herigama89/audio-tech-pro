@@ -120,7 +120,7 @@ public:
         g.drawText (reading.device, r.removeFromTop (18), juce::Justification::centredLeft, true);
         // The screen: how smoothly the window runs (what "laggy" is, in numbers)
         g.setColour (reading.uiWorstMs > 80.0f ? theme::danger : theme::dimText);
-        g.drawText ("Screen: " + juce::String (juce::roundToInt (reading.uiFps)) + " updates/s, longest hold-up "
+        g.drawText ("Screen: " + juce::String (juce::roundToInt (reading.uiFps)) + " frames/s, longest hold-up "
                         + juce::String (juce::roundToInt (reading.uiWorstMs)) + " ms (drawn by " + reading.drawing + ")",
                     r.removeFromTop (18), juce::Justification::centredLeft, true);
         // Where the window's time goes, each second (a screenshot of this tells what's slow on this computer)

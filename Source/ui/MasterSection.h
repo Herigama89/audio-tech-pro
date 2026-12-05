@@ -63,5 +63,8 @@ private:
 
     std::vector<float> readL = std::vector<float> (65536), readR = std::vector<float> (65536);
     bool tapOn = false;
+    std::unique_ptr<juce::VBlankAttachment> screenFrames;   // (updated with every frame the screen shows)
+    double lastFrameMs = 0.0;
+    void frame();
 };
 }

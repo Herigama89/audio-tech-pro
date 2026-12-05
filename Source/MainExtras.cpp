@@ -1371,7 +1371,9 @@ void MainComponent::updatePerformance()
         lastProfileTake = now;
     }
     r.uiParts = uiParts;
-    r.uiFps = uiGapAverage > 0.0f ? 1000.0f / uiGapAverage : 0.0f;
+    // (the screen's own frame rate while its frames come - the playhead and meters move with each one)
+    const bool framesComing = screenGapAverage > 0.0f && juce::Time::getMillisecondCounterHiRes() - lastVBlankMs < 250.0;
+    r.uiFps = framesComing ? 1000.0f / screenGapAverage : (uiGapAverage > 0.0f ? 1000.0f / uiGapAverage : 0.0f);
     r.uiWorstMs = uiWorstGap;
     r.drawing = gpuDrawing ? "the graphics card" : "the system";
 

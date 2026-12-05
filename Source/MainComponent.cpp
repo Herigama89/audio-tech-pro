@@ -2861,8 +2861,12 @@ void MainComponent::timerCallback()
 
 void MainComponent::screenFrame()
 {
-    // Each frame the screen shows (60 or 120 a second, in step with it): the playhead moved on, smoothly
+    // Each frame the screen shows (60, 120 or 144 a second, in step with it): the playhead moved on, smoothly
     const auto now = juce::Time::getMillisecondCounterHiRes();
+    if (lastVBlankMs > 0.0 && now - lastVBlankMs < 250.0)
+        screenGapAverage = screenGapAverage > 0.0f ? screenGapAverage + ((float) (now - lastVBlankMs) - screenGapAverage) * 0.05f
+                                                   : (float) (now - lastVBlankMs);
+    lastVBlankMs = now;
     if (eco::active() && now - lastScreenFrameMs < 30.0)
         return;   // (Eco mode: 30 a second is plenty)
     lastScreenFrameMs = now;
