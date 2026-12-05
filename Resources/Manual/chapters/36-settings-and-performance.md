@@ -54,7 +54,9 @@ If you hear clicks or dropouts:
 
 ## Eco Mode
 
-**View > Eco Mode** is for slower computers or a laptop on battery: meters and the playhead are drawn 15 times a second instead of 30, they stop when the app isn't in front, and other drawing is lighter - so more of the computer goes to the audio. In Settings you can choose **When on battery** so it turns on by itself when you unplug a laptop.
+**View > Eco Mode** is for slower computers or a laptop on battery: meters and the playhead are drawn 30 times a second instead of with every frame your screen shows (60, 120 or 144 a second), they stop when the app isn't in front, and other drawing is lighter - so more of the computer goes to the audio. In Settings you can choose **When on battery** so it turns on by itself when you unplug a laptop.
+
+The Performance meter's **Screen** line shows the frame rate the app is running at.
 
 ## Quick Help
 
