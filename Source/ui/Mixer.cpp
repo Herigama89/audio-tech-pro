@@ -249,6 +249,9 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
                 owner.onOpenStripWindow (track);
         };
         addChildComponent (consoleTag);
+        eqThumb.track = track;
+        eqThumb.onClick = [this] { if (consoleTag.onClick) consoleTag.onClick(); };
+        eqThumb.setTooltip ("The channel's EQ: click to open the channel strip");
         consoleTag.setVisible (! isVca());
     }
 
@@ -646,6 +649,7 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
     addAndMakeVisible (fader);
     addAndMakeVisible (meter);
     addAndMakeVisible (grColumn);
+    addChildComponent (eqThumb);   // (Slate)
     meter.usePhotoLeds (isMaster());   // the master's meter: the photo's blue LEDs (Studio White)
     meter.useNativeLayers (true);       // (its lit bars: layers the graphics card moves, on a Mac)
 
@@ -1340,6 +1344,8 @@ void ChannelStrip::showSendMenu (int index)
 void ChannelStrip::refresh()
 {
     forgetParameterIndices();   // (a knob may have been given another parameter)
+    if (eqThumb.isVisible())
+        eqThumb.repaint();
     updateTape();
     updatePreamp();
     if (track.isValid())
@@ -1865,6 +1871,8 @@ void ChannelStrip::showInsertMenu (int index, juce::Component& target)
 
 juce::Rectangle<int> ChannelStrip::faderArea() const
 {
+    if (slateLayout())
+        return { 0, slateFaderTop, getWidth(), getHeight() - nameHeight - 22 - (isMaster() ? 22 : 0) - slateFaderTop };
     // Below the sends, above the level display and the name plate.
     const auto top = topSection() + 6 + 2 * ioRow + preampRow() + inputFxHeight() + insertRows() * insertRowHeight + 6 + sendRows() * sendRowHeight + ioRow + tapeRow + 4 + automationRow
                    + (theme::stripVu() && ! isVca() ? vuBand : 0);
@@ -1926,7 +1934,8 @@ juce::String ChannelStrip::faceKey (float scale) const
       << theme::stripEdge.toString() << theme::knobArc.toString() << theme::lcd.toString()
       << "|" << (int) selected << (int) showsConsole() << (int) pluginMode << (int) (stripInstance() != nullptr)
       << "|" << fader.getY() << "," << fader.getHeight() << "," << dbLabel.getBounds().toString() << "," << panKnob.getBounds().toString()
-      << "|" << const_cast<strip::DisplaySlider&> (panKnob).getTextFromValue (panKnob.getValue());
+      << "|" << const_cast<strip::DisplaySlider&> (panKnob).getTextFromValue (panKnob.getValue())
+      << "|" << slateInsertsY << "," << slateSendsY << (int) theme::slateSkin();
     if (track.isValid())
         k << "|" << track[ids::name].toString() << model::trackColour (track).toString() << track.getParent().indexOf (track)
           << track[ids::stack].toString() << (isVca() ? model::vcaMembers (project, track).size() : 0);
@@ -2011,16 +2020,19 @@ void ChannelStrip::paintFace (juce::Graphics& g)
             const auto left = foldKey.isVisible() ? foldKey.getRight() + 1 : 5;
             const auto room = stripPowerKey.isVisible() ? juce::jmax (10, stripPowerKey.getX() - 2 - left) : 34;
             g.drawFittedText (isVca() ? juce::String ("VCA") : juce::String (track.getParent().indexOf (track) + 1),
-                              juce::Rectangle<int> (left, 3, room, 16), juce::Justification::centredLeft, 1, 0.6f);
+                              juce::Rectangle<int> (left, slateLayout() ? 7 : 3, room, slateLayout() ? 15 : 16), juce::Justification::centredLeft, 1, 0.6f);
         }
         else
         {
             // (left of the MultiMeter key, so they never overlap)
             g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
-            g.drawFittedText ("MAIN", juce::Rectangle<int> (4, 4, juce::jmax (10, multiMeterKey.getX() - 6), 16), juce::Justification::centredLeft, 1, 0.7f);
-            g.setColour (theme::stripInkDim);
-            g.setFont (juce::FontOptions (11.0f));
-            g.drawText ("Stereo Out", juce::Rectangle<int> (0, 20, getWidth(), 14), juce::Justification::centred, false);
+            g.drawFittedText ("MAIN", juce::Rectangle<int> (4, slateLayout() ? 7 : 4, juce::jmax (10, multiMeterKey.getX() - 6), 16), juce::Justification::centredLeft, 1, 0.7f);
+            if (! slateLayout())
+            {
+                g.setColour (theme::stripInkDim);
+                g.setFont (juce::FontOptions (11.0f));
+                g.drawText ("Stereo Out", juce::Rectangle<int> (0, 20, getWidth(), 14), juce::Justification::centred, false);
+            }
         }
         if (channel)
         {
@@ -2032,11 +2044,30 @@ void ChannelStrip::paintFace (juce::Graphics& g)
             g.setFont (juce::FontOptions (10.0f));
             g.drawText ("Pan", panKnob.getBounds().translated (panKnob.getWidth() + 2, -9).withWidth (30), juce::Justification::centredLeft, false);
         }
-        // A line under the section
-        g.setColour (juce::Colours::black.withAlpha (0.3f));
-        g.fillRect (4, compactTopHeight - 2, getWidth() - 8, 1);
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
-        g.fillRect (4, compactTopHeight - 1, getWidth() - 8, 1);
+        if (slateLayout())
+        {
+            // Slate: the track's colour along the top, and the Inserts and Sends headings (a thin rule after each)
+            g.setColour (isMaster() ? theme::solo : model::trackColour (track));
+            g.fillRect (0, 0, getWidth() - 1, 3);
+            g.setFont (juce::FontOptions (8.0f));
+            for (auto [y, heading] : { std::pair<int, const char*> { slateInsertsY, "INSERTS" }, { slateSendsY, "SENDS" } })
+            {
+                const auto row = juce::Rectangle<int> (5, y, getWidth() - 10, slateHeading);
+                const auto textWidth = juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), heading) + 3;
+                g.setColour (juce::Colour (0xff7f939e));
+                g.drawText (heading, row, juce::Justification::centredLeft, false);
+                g.setColour (juce::Colour (0xff33454f));
+                g.fillRect (row.getX() + textWidth, row.getCentreY(), row.getWidth() - textWidth, 1);
+            }
+        }
+        else
+        {
+            // A line under the section
+            g.setColour (juce::Colours::black.withAlpha (0.3f));
+            g.fillRect (4, compactTopHeight - 2, getWidth() - 8, 1);
+            g.setColour (juce::Colours::white.withAlpha (0.35f));
+            g.fillRect (4, compactTopHeight - 1, getWidth() - 8, 1);
+        }
     }
 
     const auto text = theme::stripInk, dim = theme::stripInkDim;
@@ -2440,6 +2471,15 @@ void ChannelStrip::resized()
         panKnob.asKnob = ! console;
     }
 
+    transKey.setButtonText (theme::slateSkin() ? "TRN" : "TRANS");
+    widthKey.setButtonText (theme::slateSkin() ? "WID" : "WIDTH");
+    eqThumb.setVisible (slateLayout());
+    if (slateLayout())
+    {
+        layoutSlate();
+        return;
+    }
+
     if (isMaster())
         multiMeterKey.setBounds (getWidth() - 36, 3, 32, 16);
     else
@@ -2586,6 +2626,182 @@ void ChannelStrip::resized()
         automationButton.setBounds (row);
         updateAutomationButton();
     }
+}
+
+bool ChannelStrip::slateLayout() const
+{
+    return theme::slateSkin() && ! showsConsole() && ! isVca();
+}
+
+void ChannelStrip::layoutSlate()
+{
+    const auto w = getWidth();
+    if (isMaster())
+        multiMeterKey.setBounds (w - 36, 7, 32, 15);
+    else
+    {
+        consoleTag.setBounds (w - 30, 7, 26, 15);
+        stripPowerKey.setBounds (w - 47, 7, 15, 15);
+        foldKey.setBounds (2, 7, 14, 15);
+    }
+    eqThumb.setBounds (4, 26, w - 8, 30);
+    vuArea = {};
+
+    auto area = getLocalBounds().reduced (4, 0).withTrimmedTop (slateTop);
+    {
+        auto row = area.removeFromTop (15);
+        if (bypassKey.isVisible())
+        {
+            bypassKey.setBounds (row.removeFromRight (15));
+            row.removeFromRight (2);
+        }
+        settingSlot.setBounds (row);
+    }
+    area.removeFromTop (2);
+    {
+        auto row = area.removeFromTop (15);
+        if (formatButton.isVisible())
+        {
+            formatButton.setBounds (row.removeFromLeft (15));
+            row.removeFromLeft (2);
+        }
+        outputsKey.setVisible (multiOutputs());
+        if (outputsKey.isVisible())
+        {
+            outputsKey.setBounds (row.removeFromRight (15));
+            row.removeFromRight (2);
+        }
+        inputSlot.setBounds (row);
+    }
+    area.removeFromTop (2);
+    if (preampRow() > 0)
+    {
+        auto row = area.removeFromTop (preampRow() - 3);
+        phantomKey.setBounds (row.removeFromLeft (28));
+        row.removeFromLeft (2);
+        preampGain.setBounds (row);
+        area.removeFromTop (3);
+    }
+    {
+        auto fx = area.removeFromTop (inputFxHeight());
+        for (int i = 0; i < inputFxKeys.size(); ++i)
+            inputFxKeys[i]->setBounds (i < inputFxRows ? fx.removeFromTop (insertRowHeight).withTrimmedBottom (2) : juce::Rectangle<int>());
+    }
+    slateInsertsY = area.getY();
+    area.removeFromTop (slateHeading);
+    for (int i = 0; i < slots.size(); ++i)
+    {
+        slots[i]->setBounds (i < insertRows() ? area.removeFromTop (insertRowHeight - 2) : juce::Rectangle<int>());
+        slotPower[i]->setBounds (slots[i]->getBounds().withWidth (slots[i]->getHeight() + 1).translated (1, 0));
+        area.removeFromTop (i < insertRows() ? 2 : 0);
+    }
+    area.removeFromTop (2);
+    slateSendsY = area.getY();
+    area.removeFromTop (slateHeading);
+    for (int i = 0; i < sendRows(); ++i)
+    {
+        auto row = area.removeFromTop (sendRowHeight - 2);
+        if (hasSends())
+        {
+            sendLevels[i]->setBounds (row.removeFromRight (row.getHeight() + 1));
+            row.removeFromRight (2);
+            sendButtons[i]->setBounds (row.withSizeKeepingCentre (row.getWidth(), 16));
+            sendPower[i]->setBounds (sendButtons[i]->getBounds().withWidth (sendButtons[i]->getHeight() + 1).translated (1, 0));
+        }
+        area.removeFromTop (2);
+    }
+    outputSlot.setBounds (area.removeFromTop (15));
+    area.removeFromTop (3);
+    // PRE, TAPE, TRANS, WIDTH: each its key and its knob (with its value)
+    for (auto [key, knob] : { std::pair<juce::Component*, juce::Component*> { &preKey, &preGain }, { &tapeKey, &tapeDrive },
+                              { &transKey, &transAmount }, { &widthKey, &widthAmount } })
+    {
+        auto row = area.removeFromTop (17);
+        key->setBounds (row.removeFromLeft (30).withSizeKeepingCentre (30, 14));
+        row.removeFromLeft (2);
+        knob->setBounds (row);
+        area.removeFromTop (1);
+    }
+    // The pan knob (its value beside it), then solo and mute, then R, I and the automation mode
+    area.removeFromTop (4);
+    {
+        auto row = area.removeFromTop (30);
+        if (! isMaster())
+            panKnob.setBounds (row.removeFromLeft (30).translated (2, 0));
+    }
+    area.removeFromTop (4);
+    {
+        auto row = area.removeFromTop (21);
+        if (! isMaster())
+        {
+            soloButton.setBounds (row.removeFromLeft (row.getWidth() / 2).reduced (1, 0));
+            muteButton.setBounds (row.reduced (1, 0));
+        }
+    }
+    area.removeFromTop (4);
+    {
+        auto row = area.removeFromTop (16);
+        if (! isMaster())
+        {
+            if (canRecord())
+            {
+                armKey.setBounds (row.removeFromLeft (row.getHeight() + 1));
+                row.removeFromLeft (2);
+                monitorKey.setBounds (row.removeFromLeft (row.getHeight() + 1));
+                row.removeFromLeft (3);
+            }
+            automationButton.setBounds (row);
+            updateAutomationButton();
+        }
+    }
+    area.removeFromTop (2);
+    slateFaderTop = area.getY();
+
+    const auto fa = faderArea();
+    fader.setBounds (juce::Rectangle<int> (2, fa.getY(), (int) (w * 0.46f), fa.getHeight()));
+    meterRect = juce::Rectangle<int> (w - 16, fa.getY() + 6, 12, fa.getHeight() - 12);
+    grRect = grArea().expanded (1);
+    placeMeters();
+    dbLabel.setBounds (juce::Rectangle<int> (4, fa.getBottom() + 2, w - 8, 19));
+    if (isMaster())
+        bounceKey.setBounds (juce::Rectangle<int> (w - 50, fa.getBottom() + 23, 46, 19));
+}
+
+void ChannelStrip::EqThumb::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat();
+    g.setColour (juce::Colour (0xff121c22));
+    g.fillRoundedRectangle (r, 3.0f);
+    const auto inner = r.reduced (2.0f, 3.0f);
+    ConsoleChannel::Settings settings;
+    bool on = false;
+    if (track.isValid())
+    {
+        settings = ConsoleChannel::fromTrack (track);
+        on = settings.enabled && (bool) track.getProperty (ids::stripIn, true);
+    }
+    juce::Path curve;
+    constexpr int points = 48;
+    for (int i = 0; i <= points; ++i)
+    {
+        const auto f = 20.0 * std::pow (1000.0, i / (double) points);
+        const auto db = on ? juce::jlimit (-18.0, 18.0, ConsoleChannel::responseDb (settings, f)) : 0.0;
+        const auto x = inner.getX() + inner.getWidth() * (float) i / (float) points;
+        const auto y = inner.getCentreY() - (float) (db / 18.0) * inner.getHeight() * 0.5f;
+        if (i == 0) curve.startNewSubPath (x, y);
+        else        curve.lineTo (x, y);
+    }
+    const auto teal = on ? juce::Colour (0xff5ff0e8) : juce::Colour (0xff5d6c75);
+    auto fill = curve;
+    fill.lineTo (inner.getRight(), inner.getBottom());
+    fill.lineTo (inner.getX(), inner.getBottom());
+    fill.closeSubPath();
+    g.setGradientFill (juce::ColourGradient (teal.withAlpha (on ? 0.4f : 0.15f), 0.0f, inner.getY(), teal.withAlpha (0.0f), 0.0f, inner.getBottom(), false));
+    g.fillPath (fill);
+    g.setColour (teal);
+    g.strokePath (curve, juce::PathStrokeType (1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour (juce::Colour (0xff33454f));
+    g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
 }
 
 juce::Array<int> ChannelStrip::preampChannels() const
@@ -2874,6 +3090,8 @@ MasterBusCompressorPanel::MasterBusCompressorPanel (juce::UndoManager& um, Audio
     };
     addAndMakeVisible (colorButton);
 
+    threshold.getProperties().set ("capTint", (juce::int64) 0xffc8452f);   // (Slate's knurled knobs: red and green caps)
+    makeup.getProperties().set ("capTint", (juce::int64) 0xff5e8a66);
     threshold.setDoubleClickReturnValue (true, -10.0);
     makeup.setDoubleClickReturnValue (true, 0.0);
     mix.setDoubleClickReturnValue (true, 1.0);
@@ -2982,18 +3200,112 @@ void MasterBusCompressorPanel::updateMeter()
             grMaxText = grMax;
             repaint (grReadout());
         }
+        if (std::abs (shown - barShown) > 0.02f)
+        {
+            barShown = shown;
+            repaint (grBar());
+        }
     }
 }
 
 juce::Rectangle<int> MasterBusCompressorPanel::grReadout() const
 {
+    if (theme::slateSkin())
+        return { 0, 178, getWidth(), 18 };
     return juce::Rectangle<int> (vu.getX() + 4, vu.getBottom() + 8, vu.getWidth() - 8, 18);
+}
+
+juce::Rectangle<int> MasterBusCompressorPanel::grBar() const
+{
+    return { getWidth() - 18, 14, 9, 152 };
+}
+
+void MasterBusCompressorPanel::layoutSlate()
+{
+    // Two rows of three knobs (Threshold, Ratio, Attack; Release, Make-up, Mix), the reduction's bar beside them;
+    // under them its numbers, the compressor chooser, and COLOR, Grit and IN
+    const auto w = getWidth();
+    const auto knobsWidth = w - 26;
+    constexpr int knob = 38;
+    int row = 0;
+    for (const auto& trio : { std::array<juce::Slider*, 3> { &threshold, &ratio, &attack }, std::array<juce::Slider*, 3> { &release, &makeup, &mix } })
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            const auto cx = 4 + knobsWidth * (2 * i + 1) / 6;
+            trio[(size_t) i]->setBounds (cx - knob / 2, 22 + row * 80, knob, knob);
+        }
+        ++row;
+    }
+    auto area = juce::Rectangle<int> (0, 202, w, getHeight() - 202);
+    {
+        auto line = area.removeFromTop (22);
+        openButton.setBounds (line.removeFromRight (openButton.isVisible() ? 48 : 0));
+        if (openButton.isVisible())
+            line.removeFromRight (4);
+        chooseButton.setBounds (line);
+    }
+    area.removeFromTop (6);
+    {
+        auto line = area.removeFromTop (24);
+        const auto third = line.getWidth() / 3;
+        colorButton.setBounds (line.removeFromLeft (third).reduced (2, 0));
+        grit.setBounds (line.removeFromLeft (third).withSizeKeepingCentre (24, 24));
+        inButton.setBounds (line.reduced (2, 0));
+    }
+}
+
+void MasterBusCompressorPanel::paintSlate (juce::Graphics& g)
+{
+    // The knobs' box, screws in its corners
+    const auto box = juce::Rectangle<float> (0.0f, 0.0f, (float) getWidth(), 172.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff24323c), 0.0f, 0.0f, juce::Colour (0xff1d2a33), 0.0f, box.getBottom(), false));
+    g.fillRoundedRectangle (box, 4.0f);
+    g.setColour (theme::outline);
+    g.drawRoundedRectangle (box.reduced (0.5f), 4.0f, 1.0f);
+    for (auto corner : { box.getTopLeft() + juce::Point<float> (7.0f, 7.0f), box.getTopRight() + juce::Point<float> (-7.0f, 7.0f),
+                         box.getBottomLeft() + juce::Point<float> (7.0f, -7.0f), box.getBottomRight() + juce::Point<float> (-7.0f, -7.0f) })
+    {
+        const auto r = juce::Rectangle<float> (7.0f, 7.0f).withCentre (corner);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6c7378), r.getX(), r.getY(), juce::Colour (0xff22282c), r.getRight(), r.getBottom(), false));
+        g.fillEllipse (r);
+        g.setColour (juce::Colour (0xff0b0f12));
+        g.drawLine (r.getX() + 1.5f, r.getCentreY(), r.getRight() - 1.5f, r.getCentreY(), 1.0f);
+    }
+    // Each knob: its name above, its setting under it
+    for (const auto& c : captions)
+    {
+        if (c.knob == &grit)
+            continue;
+        const auto r = c.knob->getBounds();
+        g.setColour (theme::text);
+        g.setFont (juce::FontOptions (10.0f));
+        g.drawText (c.name, r.withY (r.getY() - 14).withHeight (12).expanded (14, 0), juce::Justification::centred, false);
+        g.setColour (theme::dimText);
+        g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 9.0f, juce::Font::plain));
+        g.drawText (c.text (c.knob->getValue()), r.withY (r.getBottom() + 1).withHeight (12).expanded (14, 0), juce::Justification::centred, false);
+    }
+    g.setColour (theme::dimText);
+    g.setFont (juce::FontOptions (9.0f));
+    g.drawText ("GR", grBar().withY (2).withHeight (12).expanded (4, 0), juce::Justification::centred, false);
 }
 
 void MasterBusCompressorPanel::paintOverChildren (juce::Graphics& g)
 {
     if (! theme::slateSkin())
         return;
+    {
+        // The reduction: a slim amber bar down from the top (0 to 20 dB)
+        const auto bar = grBar().toFloat().withSizeKeepingCentre (3.0f, (float) grBar().getHeight());
+        g.setColour (juce::Colour (0xff11181d));
+        g.fillRoundedRectangle (bar, 1.0f);
+        const auto proportion = juce::jlimit (0.0f, 1.0f, barShown / 20.0f);
+        if (proportion > 0.0f)
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2ae2e), 0.0f, bar.getY(), juce::Colour (0xffe0702a), 0.0f, bar.getBottom(), false));
+            g.fillRoundedRectangle (bar.withHeight (bar.getHeight() * proportion), 1.0f);
+        }
+    }
     const auto r = grReadout().toFloat();
     g.setColour (theme::lcd);
     g.fillRoundedRectangle (r, 2.0f);
@@ -3014,6 +3326,11 @@ void MasterBusCompressorPanel::paint (juce::Graphics& g)
 {
     RIFF_PROFILE ("Bus compressor");
     auto bounds = getLocalBounds();
+    if (theme::slateSkin())
+    {
+        paintSlate (g);
+        return;
+    }
 
     // The centre section: the picture's black panel.
     if (theme::imageSkin())
@@ -3125,6 +3442,12 @@ void MasterBusCompressorPanel::paint (juce::Graphics& g)
 
 void MasterBusCompressorPanel::resized()
 {
+    vu.setVisible (! theme::slateSkin());
+    if (theme::slateSkin())
+    {
+        layoutSlate();
+        return;
+    }
     auto area = getLocalBounds().reduced (12, 8);
 
     vu.setBounds (area.removeFromTop (118).withSizeKeepingCentre (juce::jmin (area.getWidth(), 220), 118));
@@ -3862,10 +4185,15 @@ void MixerPanel::resized()
     const bool console = consolePanel.isAvailable();
     const bool section = theme::slateSkin() && ! console;
     masterSection->setVisible (section);
-    if (section)
-        masterSection->setBounds (content.removeFromRight (MasterSection::sectionWidth));
-    else if (busComp.getParentComponent() != &body)
-        body.addChildComponent (busComp);
+    // (Slate: it sits in the middle of the channels, as a console's centre section - laid out with them below)
+    const int sectionWidth = section ? MasterSection::sectionWidth : 0;
+    if (! section)
+    {
+        if (masterSection->getParentComponent() != &body)
+            body.addChildComponent (*masterSection);
+        if (busComp.getParentComponent() != &body)
+            body.addChildComponent (busComp);
+    }
     consolePanel.setVisible (console && showsBusComp());
     if (! section)
         busComp.setVisible (! console && showsBusComp());
@@ -3912,15 +4240,22 @@ void MixerPanel::resized()
 
     viewport.setBounds (content);
 
-    const auto wide = middle.size() * stripW > content.getWidth();
+    const auto wide = middle.size() * stripW + sectionWidth > content.getWidth();
     const auto height = content.getHeight() - (wide ? viewport.getScrollBarThickness() : 0);
-    stripHolder.setSize (juce::jmax (content.getWidth(), middle.size() * stripW), height);
+    stripHolder.setSize (juce::jmax (content.getWidth(), middle.size() * stripW + sectionWidth), height);
 
     const auto stripHeight = stripHolder.getHeight() - (showComments ? commentsHeight : 0);
+    const int split = section ? (middle.size() + 1) / 2 : middle.size();   // (the centre section after the first half)
     for (int i = 0; i < middle.size(); ++i)
     {
         if (middle[i]->getParentComponent() != &stripHolder) stripHolder.addAndMakeVisible (middle[i]);
-        place (*middle[i], { i * stripW, 0, stripW, stripHeight });
+        place (*middle[i], { i * stripW + (i >= split ? sectionWidth : 0), 0, stripW, stripHeight });
+    }
+    if (section)
+    {
+        if (masterSection->getParentComponent() != &stripHolder)
+            stripHolder.addAndMakeVisible (*masterSection);
+        masterSection->setBounds (split * stripW, 0, sectionWidth, stripHolder.getHeight());
     }
     layOutComments (stripW, stripHeight);
     repaint();

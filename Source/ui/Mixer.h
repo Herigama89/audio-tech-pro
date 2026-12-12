@@ -127,6 +127,16 @@ public:
     /** Without the console section (EQ and Dynamics hidden, as in Logic): number, EQ/DYN tags, pan, mute and solo. */
     static constexpr int compactTopHeight = 92;
 
+    /** Slate: the strip laid out as a console's (top to bottom): number, power and EQ keys, the EQ's curve, Setting,
+        Input, Inserts, Sends, Output, PRE / TAPE / TRANS / WIDTH, pan, solo and mute, R I and automation, the fader. */
+    static constexpr int slateTop = 62, slateHeading = 11, slateKnobRows = 4 * 18, slateLowerRows = 4 + 30 + 4 + 21 + 4 + 16 + 2;
+    static int slateMinimumHeight (int inserts, int sends)
+    {
+        return slateTop + 2 * ioRow + preampRow() + inputFxHeight() + slateHeading + inserts * insertRowHeight + 2 + slateHeading
+             + sends * sendRowHeight + ioRow + 3 + slateKnobRows + slateLowerRows + 140 + 22 + nameHeight;
+    }
+    bool slateLayout() const;
+
     /** The height of the top section in the mode the mixer is in. */
     int topSection() const;
     bool showsConsole() const;
@@ -254,6 +264,18 @@ private:
         int lit = 0;
     };
     GrColumn grColumn;
+    /** Slate: the channel EQ's curve, small, under the number (click: the channel strip's window). */
+    class EqThumb final : public juce::Component, public juce::SettableTooltipClient
+    {
+    public:
+        std::function<void()> onClick;
+        juce::ValueTree track;   // (invalid: the master's, a flat line)
+        void paint (juce::Graphics& g) override;
+        void mouseUp (const juce::MouseEvent& e) override { if (! e.mods.isPopupMenu() && getLocalBounds().contains (e.getPosition()) && onClick) onClick(); }
+    };
+    EqThumb eqThumb;
+    int slateFaderTop = 0, slateInsertsY = 0, slateSendsY = 0;   // (where the fader and the headings are, worked out by the Slate layout)
+    void layoutSlate();
     /** The power button on a loaded insert or a send (as Logic's): lit when it's working; click to bypass it. */
     class PowerDot final : public juce::Component, public juce::SettableTooltipClient
     {
@@ -360,6 +382,7 @@ public:
     void resized() override;
 
     static constexpr int panelWidth = 252;
+    static constexpr int slateHeight = 254;   // (Slate: compact, in the master section)
 
     /** The compressor: built-in or a plugin (as the channel strips choose). */
     std::function<void (juce::Component& target)> onChoose;
@@ -378,6 +401,10 @@ private:
     float grMax = 0.0f, grShownText = 0.0f, grMaxText = 0.0f;   // (Slate: the reduction as numbers)
     double grMaxAt = 0.0;
     juce::Rectangle<int> grReadout() const;
+    juce::Rectangle<int> grBar() const;   // (Slate: the reduction as a slim amber bar beside the knobs)
+    float barShown = 0.0f;
+    void layoutSlate();
+    void paintSlate (juce::Graphics& g);
     juce::Slider threshold, makeup, attack, release, ratio, mix, grit;
     juce::TextButton inButton { "IN" };
     juce::TextButton colorButton { "COLOR" };   // the console's colour and grit: its VCA and transformers driven
@@ -478,7 +505,11 @@ public:
     static std::pair<int, int> rowsFor (const juce::ValueTree& project);
 
     /** The strips' height (unscaled) with the rows they show now. */
-    int stripMinimumHeight() const { return ChannelStrip::minimumHeightFor (showsConsole(), rows.first, rows.second); }
+    int stripMinimumHeight() const
+    {
+        const auto h = ChannelStrip::minimumHeightFor (showsConsole(), rows.first, rows.second);
+        return theme::slateSkin() && ! showsConsole() ? juce::jmax (h, ChannelStrip::slateMinimumHeight (rows.first, rows.second)) : h;
+    }
 
     /** Highlights the selected tracks' strips and scrolls the main one into view. */
     void setSelectedTracks (const juce::StringArray& trackIds, const juce::String& mainTrackId);

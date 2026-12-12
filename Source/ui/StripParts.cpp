@@ -242,6 +242,33 @@ CreamKey::CreamKey (const juce::String& letter, juce::Colour litColour) : juce::
 
 void CreamKey::paintUncached (juce::Graphics& g, bool over, bool down)
 {
+    // Slate: solid keys - solo amber, mute teal (dimmed when off, lit when on); the others slate grey until lit
+    if (theme::slateSkin() && ! onArt)
+    {
+        const auto face = getLocalBounds().toFloat().reduced (1.0f);
+        const bool on = getToggleState();
+        const bool coloured = getName() == "M" || getName() == "S";
+        auto top = on ? lit.brighter (0.15f) : coloured ? lit.withMultipliedSaturation (0.55f).withMultipliedBrightness (0.6f) : juce::Colour (0xff34454f);
+        auto bottom = on ? lit.darker (0.12f) : coloured ? top.darker (0.15f) : juce::Colour (0xff26343d);
+        if (over || down)
+        {
+            top = top.brighter (down ? 0.02f : 0.1f);
+            bottom = bottom.brighter (down ? 0.02f : 0.1f);
+        }
+        g.setGradientFill (juce::ColourGradient (top, 0.0f, face.getY(), bottom, 0.0f, face.getBottom(), false));
+        g.fillRoundedRectangle (face, 3.0f);
+        g.setColour (juce::Colour (0xff0d1418));
+        g.drawRoundedRectangle (face.reduced (0.5f), 3.0f, 1.0f);
+        if (on)
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.3f));
+            g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + 2.0f, face.getRight() - 2.0f);
+        }
+        g.setColour (on || coloured ? juce::Colour (0xff0b1a20) : juce::Colour (0xffdfe8ec));
+        g.setFont (juce::FontOptions (juce::jmin (12.0f, face.getHeight() * 0.58f), juce::Font::bold));
+        g.drawText (getName(), face, juce::Justification::centred, false);
+        return;
+    }
     // Themes > Buttons: the photo's key, lit in its colour, its letter on it.
     {
         const auto face = getLocalBounds().toFloat().reduced (getWidth() * 0.07f, getHeight() * 0.1f);

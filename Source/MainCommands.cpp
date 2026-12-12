@@ -318,6 +318,7 @@ bool MainComponent::perform (const InvocationInfo& info)
             break;
         case commands::toggleGpuDrawing:
             appProperties.getUserSettings()->setValue ("gpuDrawing", ! gpuDrawing);
+            appProperties.getUserSettings()->setValue ("gpuDrawingChosen", true);   // (your choice: kept on a fast screen too)
             setGpuDrawing (! gpuDrawing);
             break;
         case commands::toggleTrackHeaders:     setPanelShown ("viewTrackHeaders", showTrackHeaders, ! showTrackHeaders); break;

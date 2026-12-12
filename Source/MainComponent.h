@@ -600,7 +600,8 @@ private:
     std::map<juce::String, float> trackLoads;   // smoothed, by track id
     double lastPerformanceMs = 0.0;
     float uiGapAverage = 33.0f, uiWorstGap = 0.0f;
-    float screenGapAverage = 0.0f; double lastVBlankMs = 0.0;   // (the frames the screen shows: 60, 120, 144 a second)
+    float screenGapAverage = 0.0f; double lastVBlankMs = 0.0;
+    int screenFramesSeen = 0; bool screenRateChecked = false;   // (a Mac screen faster than 60 Hz: drawn without OpenGL)   // (the frames the screen shows: 60, 120, 144 a second)
     double lastProfileTake = 0.0;
     // The playhead moves with the screen's own frames (as Logic's does), not a timer that drifts against them
     void screenFrame();

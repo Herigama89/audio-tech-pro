@@ -53,6 +53,14 @@ void ConsoleLook::drawRotarySlider (juce::Graphics& g, int x, int y, int width, 
     const auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height).reduced (1.0f);
     const auto ring = capColour (slider.getProperties().getWithDefault (knobProperty, (int) look::Knob::black));
     const bool fromCentre = slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0;
+    // Knurled (Slate): a black knob, or with a coloured cap when the knob has one (the bus compressor's Threshold, Make-up)
+    if (theme::knobStyle() == 9)
+    {
+        const auto tint = slider.getProperties()["capTint"];
+        if (looks::drawKnurledKnob (g, bounds, sliderPos, startAngle, endAngle, fromCentre, slider.isEnabled(),
+                                    tint.isVoid() ? juce::Colour() : juce::Colour ((juce::uint32) (juce::int64) tint)))
+            return;
+    }
     // Console caps: the cap in the knob's colour, or the pan knob for a pan
     if (theme::knobStyle() == 8
         && looks::drawCapKnob (g, bounds, sliderPos, startAngle, endAngle, fromCentre, slider.isEnabled(), ring, look::isPanKnob (slider)))

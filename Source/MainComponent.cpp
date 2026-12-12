@@ -2867,6 +2867,18 @@ void MainComponent::screenFrame()
         screenGapAverage = screenGapAverage > 0.0f ? screenGapAverage + ((float) (now - lastVBlankMs) - screenGapAverage) * 0.05f
                                                    : (float) (now - lastVBlankMs);
     lastVBlankMs = now;
+   #if JUCE_MAC && RIFF_GPU_DRAWING
+    // A Mac screen faster than 60 Hz (120 Hz ProMotion, 144 Hz displays): OpenGL there is held to 60 frames a second,
+    // so the window is drawn by macOS's own Core Animation instead - in step with every frame the screen shows.
+    // (Unless you chose View > Draw with the Graphics Card yourself.)
+    if (! screenRateChecked && ++screenFramesSeen > 90 && screenGapAverage > 0.0f)
+    {
+        screenRateChecked = true;
+        if (gpuDrawing && 1000.0f / screenGapAverage > 75.0f
+            && ! appProperties.getUserSettings()->getBoolValue ("gpuDrawingChosen", false))
+            setGpuDrawing (false);
+    }
+   #endif
     if (eco::active() && now - lastScreenFrameMs < 30.0)
         return;   // (Eco mode: 30 a second is plenty)
     lastScreenFrameMs = now;

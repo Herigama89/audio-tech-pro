@@ -547,7 +547,7 @@ void MasterSection::layoutContent()
         y += height + 4;
     };
     place (*scopeView, scope, ScopeView::height);
-    place (busComp, comp, 566);
+    place (busComp, comp, MasterBusCompressorPanel::slateHeight);
     place (*meterView, meter, MeterView::height);
     place (*loudnessView, loudness, LoudnessView::height);
     const bool none = y == 0;
