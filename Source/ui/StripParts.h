@@ -148,6 +148,16 @@ namespace riff::strip
     };
 
     /** A value shown in one of the dark display boxes; drag sideways to change it (pan). */
+    /** Audio Terminal's console knob: the glossy knurled knob (cap colour, an optional coloured ring), its name under it. */
+    class TerminalKnob final : public DragSlider
+    {
+    public:
+        TerminalKnob();
+        void paint (juce::Graphics&) override;
+        juce::Colour cap, ring;
+        juce::String label;
+    };
+
     class DisplaySlider final : public DragSlider
     {
     public:

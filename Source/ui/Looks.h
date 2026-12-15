@@ -48,7 +48,7 @@ namespace riff::looks
     /** The knurled black knob (Slate; knobStyle 9): ridged skirt, a dark cap (or `cap`'s colour), a white pointer,
         a dotted scale lit in the accent up to the value. */
     bool drawKnurledKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
-                          bool fromCentre, bool enabled, juce::Colour cap = {});
+                          bool fromCentre, bool enabled, juce::Colour cap = {}, juce::Colour ring = {});
 
     /** Audio Terminal's brushed-metal panel (a strip, a section): lighter in the middle, darker at the sides, a dark
         edge, lit along its top, a shadow below. */

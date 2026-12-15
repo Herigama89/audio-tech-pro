@@ -312,7 +312,7 @@ bool drawFaderCap (juce::Graphics& g, juce::Rectangle<float> cap, bool vertical,
 }
 
 bool drawKnurledKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
-                      bool fromCentre, bool enabled, juce::Colour cap)
+                      bool fromCentre, bool enabled, juce::Colour cap, juce::Colour ring)
 {
     // Audio Terminal's console knob: a black knurled body raised off the panel (a soft shadow), a lit rim,
     // a coloured cap set into its top (silver unless the knob has its own), a glossy highlight, and a
@@ -377,6 +377,12 @@ bool drawKnurledKnob (juce::Graphics& g, juce::Rectangle<float> area, float prop
     g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.7f * alpha), 0.0f, capArea.getY(),
                                              juce::Colours::black.withAlpha (0.6f * alpha), 0.0f, capArea.getBottom(), false));
     g.drawEllipse (capArea, 0.8f * u);
+
+    if (! ring.isTransparent())
+    {
+        g.setColour (ring.withMultipliedAlpha (alpha));
+        g.drawEllipse (at (8.6f), 1.3f * u);
+    }
 
     // gloss: a highlight curving along the top left, a soft shine, a spot on the cap
     {
@@ -455,7 +461,7 @@ bool drawKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion,
 {
     const auto style = theme::knobStyle();
     if (style == 9)
-        return drawKnurledKnob (g, area, proportion, startAngle, endAngle, fromCentre, enabled);
+        return drawKnurledKnob (g, area, proportion, startAngle, endAngle, fromCentre, enabled, section);
     if (style == 8)
         return drawCapKnob (g, area, proportion, startAngle, endAngle, fromCentre, enabled, section, pan);
     if (style == 5)

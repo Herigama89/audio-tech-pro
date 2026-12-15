@@ -324,6 +324,29 @@ void CreamKey::paintUncached (juce::Graphics& g, bool over, bool down)
 }
 
 //==============================================================================
+TerminalKnob::TerminalKnob()
+{
+    setSliderStyle (juce::Slider::RotaryVerticalDrag);
+    setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
+    setScrollWheelEnabled (false);
+    setWantsKeyboardFocus (false);
+    setPopupDisplayEnabled (true, true, nullptr);
+}
+
+void TerminalKnob::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds().toFloat();
+    const auto labelArea = r.removeFromBottom (9.0f);
+    const auto size = juce::jmin (r.getWidth(), r.getHeight());
+    const auto knobArea = juce::Rectangle<float> (size, size).withCentre ({ r.getCentreX(), r.getY() + size * 0.5f });
+    looks::drawKnurledKnob (g, knobArea, (float) valueToProportionOfLength (getValue()), juce::degreesToRadians (-135.0f),
+                            juce::degreesToRadians (135.0f), false, isEnabled(), cap, ring);
+    g.setColour (juce::Colour (0xffdfe4e9));
+    g.setFont (juce::FontOptions (7.5f, juce::Font::bold));
+    g.drawText (label, labelArea.toNearestInt().expanded (6, 0), juce::Justification::centred, false);
+}
+
+//==============================================================================
 DisplaySlider::DisplaySlider()
 {
     setSliderStyle (juce::Slider::RotaryHorizontalDrag);

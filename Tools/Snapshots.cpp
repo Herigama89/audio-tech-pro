@@ -1228,7 +1228,7 @@ public:
         audioFolder = out.getChildFile ("demo-audio");
         audioFolder.createDirectory();
         MainComponent main (false);
-        main.setSize (1440, 920);
+        main.setSize (1440, juce::jmax (920, juce::SystemStats::getEnvironmentVariable ("RIFF_SNAP_HEIGHT", "920").getIntValue()));
         buildDemoProject (main);
         main.project.setProperty ("mixerBusComp", true, nullptr);
         main.project.setProperty ("busCompOn", true, nullptr);

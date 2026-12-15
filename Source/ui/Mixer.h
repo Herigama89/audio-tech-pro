@@ -46,6 +46,8 @@ public:
     void pushLevels (float left, float right)
     {
         meter.push (left, right);
+        if (bridgeMeter.isVisible())
+            bridgeMeter.push (left, right);
         if (! vuArea.isEmpty() && theme::stripMeterKind() == 0)
         {
             // The VU: 0 VU at -18 dBFS, with a needle's sluggish rise and fall
@@ -103,7 +105,7 @@ public:
     /** Insert slots and sends: at least the defaults; when they fill up, more appear (as in Logic). */
     static constexpr int defaultInserts = 6, maxInserts = 15, defaultSends = 2, maxSends = 8;
     static constexpr int insertRowHeight = 17, sendRowHeight = 25;
-    static constexpr int stripWidth = 74;
+    static constexpr int stripWidth = 92;   // (Audio Terminal's console strips)
     static constexpr float artScale = (float) stripWidth / strip::artWidth;
     static constexpr int topHeight = (int) (strip::artHeight * artScale);   // the artwork's part
     static constexpr int nameHeight = 26;
@@ -276,6 +278,22 @@ private:
     EqThumb eqThumb;
     int slateFaderTop = 0, slateInsertsY = 0, slateSendsY = 0;   // (where the fader and the headings are, worked out by the Slate layout)
     void layoutSlate();
+
+    // Audio Terminal: the console sections' knobs (INPUT, DYNAMICS, EQ, PAN), their headings and boxes
+    strip::TerminalKnob tGain, tHpf, tThresh, tRatio, tRelease, tGate,
+                        tHf, tHfFreq, tHmf, tHmfFreq, tLmf, tLmfFreq, tLf, tLfFreq, tWidth, tPan;
+    struct Section { juce::String name; juce::Rectangle<int> box; bool folded = false; };
+    std::vector<Section> sections;
+    juce::TextButton addSendKey { "+" };
+    void setupTerminalKnob (strip::TerminalKnob& k, const juce::String& label, juce::Colour cap, juce::Colour ring,
+                            const juce::Identifier& id, double min, double max, double fallback, double skewMid,
+                            std::function<juce::String (double)> text);
+    void refreshTerminalKnobs();
+    std::vector<strip::TerminalKnob*> terminalKnobs();
+public:
+    /** Audio Terminal: a section's height on the strips (heading and contents), for the mixer's height. */
+    static int terminalHeight (int inserts, int sends);
+private:
     /** The power button on a loaded insert or a send (as Logic's): lit when it's working; click to bypass it. */
     class PowerDot final : public juce::Component, public juce::SettableTooltipClient
     {
@@ -354,6 +372,8 @@ private:
                           std::function<void()> reset, const juce::String& learn = {});
     strip::Fader fader;
     LevelMeter meter { "" };
+    LevelMeter bridgeMeter { "" };   // (Audio Terminal: the meter bridge along the top of the strips)
+    static constexpr int bridgeHeight = 112;
     juce::Component* meterHost = nullptr;
     juce::Rectangle<int> meterRect, grRect;   // (in the strip's own coordinates)
     void placeMeters();
@@ -509,7 +529,7 @@ public:
     int stripMinimumHeight() const
     {
         const auto h = ChannelStrip::minimumHeightFor (showsConsole(), rows.first, rows.second);
-        return theme::slateSkin() && ! showsConsole() ? juce::jmax (h, ChannelStrip::slateMinimumHeight (rows.first, rows.second)) : h;
+        return theme::slateSkin() ? juce::jmax (h, ChannelStrip::terminalHeight (rows.first, rows.second)) : h;
     }
 
     /** Highlights the selected tracks' strips and scrolls the main one into view. */
@@ -596,6 +616,13 @@ private:
     juce::TextButton zonesButton { "Zones" };
     juce::TextButton consoleViewButton { "Console" }, analogButton { "Analog" };   // where the buses (and any channel you pin) sit: left, right or with the tracks
     void showZonesMenu();
+    // Audio Terminal: SHOW - each section on the strips shown or hidden (the project's "terminalHidden")
+    juce::OwnedArray<juce::TextButton> showKeys;
+    juce::Label showCaption { {}, "SHOW" };
+    void updateShowKeys();
+public:
+    static constexpr int terminalMasterWidth = 200;
+private:
     float stripScale() const;
     juce::Array<juce::PluginDescription> stripCandidates;
     int syncCounter = 0;

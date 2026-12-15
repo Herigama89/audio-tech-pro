@@ -648,9 +648,59 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
     };
     addAndMakeVisible (fader);
     addAndMakeVisible (meter);
+    addChildComponent (bridgeMeter);
     addAndMakeVisible (grColumn);
     addChildComponent (eqThumb);   // (Slate)
     fader.getProperties().set ("masterCap", isMaster());   // (Audio Terminal: the master's cap has a red line)
+    // Audio Terminal: the console sections' knobs, each the track's own setting (the built-in channel EQ and compressor)
+    if (track.isValid() && ! isVca())
+    {
+        const auto db = [] (double v) { return (v > 0.05 ? "+" : "") + juce::String (v, 1) + " dB"; };
+        const auto hz = [] (double v) { return v >= 1000.0 ? juce::String (v / 1000.0, 1) + " kHz" : juce::String (juce::roundToInt (v)) + " Hz"; };
+        const auto silver = juce::Colour (0xffcfd4da), black = juce::Colour (0xff1c1f23);
+        setupTerminalKnob (tGain, "GAIN", silver, {}, ids::consoleInput, -20.0, 20.0, 0.0, 0.0, db);
+        setupTerminalKnob (tHpf, "HPF", black, {}, ids::consoleHPF, 0.0, 400.0, 0.0, 80.0,
+                           [hz] (double v) { return v < 1.0 ? juce::String ("Off") : hz (v); });
+        setupTerminalKnob (tThresh, "COMP", silver, {}, ids::consoleDynamics, 0.0, 10.0, 0.0, 0.0,
+                           [] (double v) { return v < 0.05 ? juce::String ("Off") : juce::String (v, 1); });
+        setupTerminalKnob (tRatio, "RATIO", silver, {}, ids::consoleCompRatio, 0.0, 20.0, 0.0, 4.0,
+                           [] (double v) { return v < 1.0 ? juce::String ("Auto") : juce::String (v, 1) + ":1"; });
+        setupTerminalKnob (tRelease, "RELEASE", black, {}, ids::consoleCompRelease, 0.05, 4.0, 0.15, 0.4,
+                           [] (double v) { return juce::String (juce::roundToInt (v * 1000.0)) + " ms"; });
+        setupTerminalKnob (tGate, "GATE", black, {}, ids::consoleGateThreshold, -80.0, 0.0, -80.0, 0.0,
+                           [] (double v) { return v <= -79.9 ? juce::String ("Off") : juce::String (v, 1) + " dB"; });
+        const auto coral = juce::Colour (0xffe8835c), teal = juce::Colour (0xff4fb8ad), steel = juce::Colour (0xff6f8fc9), lavender = juce::Colour (0xff9d8fc4);
+        setupTerminalKnob (tHf, "HF", silver, coral, ids::consoleHF, -15.0, 15.0, 0.0, 0.0, db);
+        setupTerminalKnob (tHfFreq, "HF kHz", black, coral, ids::consoleHFFreq, 1500.0, 16000.0, 8000.0, 6000.0, hz);
+        setupTerminalKnob (tHmf, "HMF", silver, teal, ids::consoleHMF, -15.0, 15.0, 0.0, 0.0, db);
+        setupTerminalKnob (tHmfFreq, "HMF kHz", black, teal, ids::consoleHMFFreq, 600.0, 7000.0, 2500.0, 2200.0, hz);
+        setupTerminalKnob (tLmf, "LMF", silver, steel, ids::consoleLMF, -15.0, 15.0, 0.0, 0.0, db);
+        setupTerminalKnob (tLmfFreq, "LMF Hz", black, steel, ids::consoleLMFFreq, 200.0, 2500.0, 400.0, 600.0, hz);
+        setupTerminalKnob (tLf, "LF", silver, lavender, ids::consoleLF, -15.0, 15.0, 0.0, 0.0, db);
+        setupTerminalKnob (tLfFreq, "LF Hz", black, lavender, ids::consoleLFFreq, 30.0, 450.0, 100.0, 110.0, hz);
+        // (pan and width: the strip's own pan and width controls do the work)
+        tWidth.label = "WIDTH";
+        tWidth.cap = black;
+        tWidth.setRange (0.0, 200.0, 1.0);
+        tWidth.setDoubleClickReturnValue (true, 100.0);
+        tWidth.textFromValueFunction = [] (double v) { return "Width  " + juce::String (juce::roundToInt (v)) + "%"; };
+        tWidth.onValueChange = [this] { widthAmount.setValue (tWidth.getValue(), juce::sendNotificationSync); };
+        tWidth.onDragStart = [this] { owner.getUndoManager().beginNewTransaction ("Width"); };
+        addChildComponent (tWidth);
+        tPan.label = "PAN";
+        tPan.cap = juce::Colour (0xfff4f6f8);
+        tPan.setRange (-1.0, 1.0, 0.01);
+        tPan.setDoubleClickReturnValue (true, 0.0);
+        tPan.textFromValueFunction = [] (double v) { return std::abs (v) < 0.005 ? juce::String ("Pan  C") : "Pan  " + juce::String (v < 0 ? "L" : "R") + juce::String (juce::roundToInt (std::abs (v) * 100.0)); };
+        tPan.onValueChange = [this] { panKnob.setValue (tPan.getValue(), juce::sendNotificationSync); };
+        tPan.onDragStart = [this] { panKnob.onDragStart ? panKnob.onDragStart() : void(); };
+        tPan.onDragEnd = [this] { if (panKnob.onDragEnd) panKnob.onDragEnd(); };
+        addChildComponent (tPan);
+    }
+    addSendKey.setTooltip ("Add a send");
+    addSendKey.onClick = [this] { showSendMenu (juce::jmin (sendRows() - 1, juce::jmax (0, sendRows() - 1))); };
+    addChildComponent (addSendKey);
+
     meter.usePhotoLeds (isMaster());   // the master's meter: the photo's blue LEDs (Studio White)
     meter.useNativeLayers (true);       // (its lit bars: layers the graphics card moves, on a Mac)
 
@@ -1345,6 +1395,7 @@ void ChannelStrip::showSendMenu (int index)
 void ChannelStrip::refresh()
 {
     forgetParameterIndices();   // (a knob may have been given another parameter)
+    refreshTerminalKnobs();
     if (eqThumb.isVisible())
         eqThumb.repaint();
     updateTape();
@@ -1748,6 +1799,17 @@ void ChannelStrip::inputFxClicked (int row, bool menu)
 
 void ChannelStrip::mouseUp (const juce::MouseEvent& e)
 {
+    // Audio Terminal: a section's heading folds it (or opens it) on every channel
+    if (slateLayout() && e.eventComponent == this && e.mouseWasClicked() && ! e.mods.isPopupMenu())
+        for (const auto& sec : sections)
+            if (sec.box.withHeight (13).contains (e.getPosition()))
+            {
+                auto list = juce::StringArray::fromTokens (project.getProperty ("terminalFolded").toString(), ",", "");
+                if (list.contains (sec.name)) list.removeString (sec.name); else list.add (sec.name);
+                project.setProperty ("terminalFolded", list.joinIntoString (","), nullptr);
+                owner.relayoutStrips();
+                return;
+            }
     if (const auto row = inputFxKeys.indexOf (dynamic_cast<juce::TextButton*> (e.eventComponent)); row >= 0)
     {
         if (e.mouseWasClicked())
@@ -1936,7 +1998,9 @@ juce::String ChannelStrip::faceKey (float scale) const
       << "|" << (int) selected << (int) showsConsole() << (int) pluginMode << (int) (stripInstance() != nullptr)
       << "|" << fader.getY() << "," << fader.getHeight() << "," << dbLabel.getBounds().toString() << "," << panKnob.getBounds().toString()
       << "|" << const_cast<strip::DisplaySlider&> (panKnob).getTextFromValue (panKnob.getValue())
-      << "|" << slateInsertsY << "," << slateSendsY << (int) theme::slateSkin();
+      << "|" << slateInsertsY << "," << slateSendsY << (int) theme::slateSkin() << "," << inputSlot.getY() << "," << outputSlot.getY();
+    for (const auto& sec : sections)
+        k << "|" << sec.name << sec.box.toString() << (int) sec.folded;
     if (track.isValid())
         k << "|" << track[ids::name].toString() << model::trackColour (track).toString() << track.getParent().indexOf (track)
           << track[ids::stack].toString() << (isVca() ? model::vcaMembers (project, track).size() : 0);
@@ -2042,7 +2106,7 @@ void ChannelStrip::paintFace (juce::Graphics& g)
                 g.drawText ("Stereo Out", juce::Rectangle<int> (0, 20, getWidth(), 14), juce::Justification::centred, false);
             }
         }
-        if (channel)
+        if (channel && ! slateLayout())
         {
             g.setColour (theme::stripInk);
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
@@ -2057,15 +2121,45 @@ void ChannelStrip::paintFace (juce::Graphics& g)
             // Slate: the track's colour along the top, and the Inserts and Sends headings (a thin rule after each)
             g.setColour (isMaster() ? theme::solo : model::trackColour (track));
             g.fillRect (0, 0, getWidth() - 1, 3);
-            g.setFont (juce::FontOptions (8.0f));
-            for (auto [y, heading] : { std::pair<int, const char*> { slateInsertsY, "INSERTS" }, { slateSendsY, "SENDS" } })
+            // Audio Terminal: the meter bridge's dark bay
             {
-                const auto row = juce::Rectangle<int> (5, y, getWidth() - 10, slateHeading);
-                const auto textWidth = juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), heading) + 3;
-                g.setColour (juce::Colour (0xffe9edf1));
-                g.drawText (heading, row, juce::Justification::centredLeft, false);
+                const auto bay = juce::Rectangle<float> (5.0f, 26.0f, (float) getWidth() - 10.0f, (float) bridgeHeight);
+                g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0f1113), 0.0f, bay.getY(), juce::Colour (0xff16191c), 0.0f, bay.getBottom(), false));
+                g.fillRoundedRectangle (bay, 4.0f);
+                g.setColour (juce::Colours::black);
+                g.drawRoundedRectangle (bay.reduced (0.5f), 4.0f, 1.0f);
+                g.setColour (juce::Colour (0xff2a2e33));
+                g.drawHorizontalLine ((int) bay.getY() + 1, bay.getX() + 4.0f, bay.getRight() - 4.0f);
+            }
+            // Audio Terminal: each section a recessed box with its heading (an arrow: open or folded); IN and OUT beside the I/O
+            for (const auto& sec : sections)
+            {
+                const auto box = sec.box.toFloat();
+                g.setColour (juce::Colours::black.withAlpha (0.14f));
+                g.fillRoundedRectangle (box, 4.0f);
                 g.setColour (juce::Colours::black.withAlpha (0.35f));
-                g.fillRect (row.getX() + textWidth, row.getCentreY(), row.getWidth() - textWidth, 1);
+                g.drawHorizontalLine (sec.box.getY(), box.getX() + 3.0f, box.getRight() - 3.0f);
+                g.setColour (juce::Colours::white.withAlpha (0.08f));
+                g.drawHorizontalLine (sec.box.getBottom(), box.getX() + 3.0f, box.getRight() - 3.0f);
+                juce::Path arrow;
+                const auto c = juce::Point<float> (box.getX() + 7.0f, box.getY() + 7.0f);
+                if (sec.folded)
+                    arrow.addTriangle (c.x - 2.0f, c.y - 3.0f, c.x - 2.0f, c.y + 3.0f, c.x + 2.5f, c.y);
+                else
+                    arrow.addTriangle (c.x - 3.0f, c.y - 2.0f, c.x + 3.0f, c.y - 2.0f, c.x, c.y + 2.5f);
+                g.setColour (juce::Colour (0xffe9edf1));
+                g.fillPath (arrow);
+                g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
+                g.drawText (sec.name, juce::Rectangle<float> (box.getX() + 13.0f, box.getY() + 1.0f, box.getWidth() - 16.0f, 12.0f),
+                            juce::Justification::centredLeft, false);
+                if (sec.name == "I/O" && ! sec.folded)
+                {
+                    g.setColour (juce::Colour (0xffc7ced5));
+                    g.setFont (juce::FontOptions (7.0f, juce::Font::bold));
+                    if (inputSlot.getHeight() > 0)
+                        g.drawText ("IN", juce::Rectangle<int> (sec.box.getX() + 3, inputSlot.getY(), 20, inputSlot.getHeight()), juce::Justification::centredLeft, false);
+                    g.drawText ("OUT", juce::Rectangle<int> (sec.box.getX() + 3, outputSlot.getY(), 20, outputSlot.getHeight()), juce::Justification::centredLeft, false);
+                }
             }
         }
         else
@@ -2448,7 +2542,7 @@ int ChannelStrip::topSection() const
 
 bool ChannelStrip::showsConsole() const
 {
-    return owner.showsConsole();
+    return owner.showsConsole() && ! theme::slateSkin();   // (Audio Terminal: the console sections are always on the strip)
 }
 
 void ChannelStrip::updateConsoleTag()
@@ -2641,105 +2735,208 @@ bool ChannelStrip::slateLayout() const
     return theme::slateSkin() && ! showsConsole() && ! isVca();
 }
 
+void ChannelStrip::setupTerminalKnob (strip::TerminalKnob& k, const juce::String& label, juce::Colour cap, juce::Colour ring,
+                                      const juce::Identifier& id, double min, double max, double fallback, double skewMid,
+                                      std::function<juce::String (double)> text)
+{
+    k.label = label;
+    k.cap = cap;
+    k.ring = ring;
+    k.setRange (min, max, 0.0);
+    if (skewMid > min && skewMid < max)
+        k.setSkewFactorFromMidPoint (skewMid);
+    k.setDoubleClickReturnValue (true, fallback);
+    k.getProperties().set ("prop", id.toString());
+    k.getProperties().set ("fallback", fallback);
+    k.textFromValueFunction = [label, text] (double v) { return label + "  " + text (v); };
+    k.setValue ((double) track.getProperty (id, fallback), juce::dontSendNotification);
+    k.onDragStart = [this, label] { owner.getUndoManager().beginNewTransaction (label); };
+    k.onValueChange = [this, &k, id]
+    {
+        for (auto t : acting())
+            t.setProperty (id, k.getValue(), &owner.getUndoManager());
+    };
+    addChildComponent (k);
+}
+
+std::vector<strip::TerminalKnob*> ChannelStrip::terminalKnobs()
+{
+    return { &tGain, &tHpf, &tThresh, &tRatio, &tRelease, &tGate, &tHf, &tHfFreq, &tHmf, &tHmfFreq, &tLmf, &tLmfFreq, &tLf, &tLfFreq, &tWidth, &tPan };
+}
+
+void ChannelStrip::refreshTerminalKnobs()
+{
+    if (! track.isValid())
+        return;
+    for (auto* k : terminalKnobs())
+    {
+        if (k->isMouseButtonDown())
+            continue;
+        const auto prop = k->getProperties()["prop"].toString();
+        if (prop.isNotEmpty())
+            k->setValue ((double) track.getProperty (juce::Identifier (prop), k->getProperties()["fallback"]), juce::dontSendNotification);
+    }
+    if (! tPan.isMouseButtonDown())
+        tPan.setValue (panKnob.getValue(), juce::dontSendNotification);
+    if (! tWidth.isMouseButtonDown())
+        tWidth.setValue (widthAmount.getValue(), juce::dontSendNotification);
+}
+
+int ChannelStrip::terminalHeight (int inserts, int sends)
+{
+    constexpr int head = 13, gap = 4, knobRow = 46;
+    return 26 + bridgeHeight + 4 + (head + 2 * 17 + 6 + gap) + (head + inputFxHeight() + knobRow + 6 + gap) + (head + inserts * insertRowHeight + 6 + gap)
+         + (head + 2 * knobRow + 6 + gap) + (head + 4 * knobRow + 6 + gap) + (head + sends * sendRowHeight + 6 + gap) + (head + knobRow + 6 + gap)
+         + 4 + 22 + 4 + 16 + 4 + 220 + 24 + nameHeight;
+}
+
 void ChannelStrip::layoutSlate()
 {
+    // Audio Terminal: the console strip. Top to bottom: I/O, INPUT (Input FX, GAIN, HPF), INSERTS, DYNAMICS, EQ, SENDS
+    // and PAN, each a recessed section with its heading (hidden or folded from the mixer's SHOW bar or its heading),
+    // then solo and mute, R, I and the automation mode, and the fader with its meter.
     const auto w = getWidth();
+    const auto none = juce::Rectangle<int>();
+    for (auto* c : std::initializer_list<juce::Component*> { &eqThumb, &consoleTag, &stripPowerKey, &foldKey, &settingSlot, &formatButton, &bypassKey,
+                                                              &preKey, &preGain, &tapeKey, &tapeDrive, &transKey, &transAmount, &widthKey, &widthAmount,
+                                                              &panKnob, &phantomKey, &preampGain, &hfKnob, &hmfKnob, &lmfKnob, &lfKnob, &dynKnob,
+                                                              &consoleInButton, &dynInButton, &stripInButton, &dynLabel })
+        c->setBounds (none);
     if (isMaster())
-        multiMeterKey.setBounds (w - 36, 7, 32, 15);
-    else
-    {
-        consoleTag.setBounds (w - 30, 7, 26, 15);
-        stripPowerKey.setBounds (w - 47, 7, 15, 15);
-        foldKey.setBounds (2, 7, 14, 15);
-    }
-    eqThumb.setBounds (4, 26, w - 8, 30);
+        multiMeterKey.setBounds (w - 36, 6, 32, 15);
     vuArea = {};
 
-    auto area = getLocalBounds().reduced (4, 0).withTrimmedTop (slateTop);
+    const auto tokens = [this] (const char* key) { return juce::StringArray::fromTokens (project.getProperty (key).toString(), ",", ""); };
+    const auto hidden = tokens ("terminalHidden"), folded = tokens ("terminalFolded");
+    const bool knobs = track.isValid() && ! isVca();
+    for (auto* k : terminalKnobs())
+        k->setVisible (knobs);
+
+    sections.clear();
+    // the meter bridge: a tall LED meter in a dark bay above the sections
+    bridgeMeter.setVisible (true);
+    bridgeMeter.setBounds (juce::Rectangle<int> (w / 2 - 9, 26 + 6, 18, bridgeHeight - 12));
+    auto area = getLocalBounds().reduced (5, 0).withTrimmedTop (26 + bridgeHeight + 4);
+    constexpr int head = 13, knobRow = 46;
+    const auto section = [&] (const juce::String& name, int content, std::function<void (juce::Rectangle<int>)> place, std::function<void()> hide)
     {
-        auto row = area.removeFromTop (15);
-        if (bypassKey.isVisible())
+        if (hidden.contains (name))
         {
-            bypassKey.setBounds (row.removeFromRight (15));
-            row.removeFromRight (2);
+            hide();
+            return;
         }
-        settingSlot.setBounds (row);
-    }
-    area.removeFromTop (2);
+        const bool fold = folded.contains (name);
+        auto box = area.removeFromTop (head + (fold ? 0 : content + 6));
+        area.removeFromTop (4);
+        sections.push_back ({ name, box, fold });
+        if (fold)
+            hide();
+        else
+            place (box.withTrimmedTop (head).reduced (3, 0).withTrimmedBottom (4));
+    };
+    const auto pair = [] (juce::Rectangle<int> row, juce::Component& a, juce::Component& b)
     {
-        auto row = area.removeFromTop (15);
-        if (formatButton.isVisible())
-        {
-            formatButton.setBounds (row.removeFromLeft (15));
-            row.removeFromLeft (2);
-        }
+        a.setBounds (row.removeFromLeft (row.getWidth() / 2));
+        b.setBounds (row);
+    };
+
+    // I/O
+    section ("I/O", 2 * 17, [&] (juce::Rectangle<int> r)
+    {
+        auto in = r.removeFromTop (15).withTrimmedLeft (22);
         outputsKey.setVisible (multiOutputs());
         if (outputsKey.isVisible())
         {
-            outputsKey.setBounds (row.removeFromRight (15));
-            row.removeFromRight (2);
+            outputsKey.setBounds (in.removeFromRight (15));
+            in.removeFromRight (2);
         }
-        inputSlot.setBounds (row);
-    }
-    area.removeFromTop (2);
-    if (preampRow() > 0)
-    {
-        auto row = area.removeFromTop (preampRow() - 3);
-        phantomKey.setBounds (row.removeFromLeft (28));
-        row.removeFromLeft (2);
-        preampGain.setBounds (row);
-        area.removeFromTop (3);
-    }
-    {
-        auto fx = area.removeFromTop (inputFxHeight());
-        for (int i = 0; i < inputFxKeys.size(); ++i)
-            inputFxKeys[i]->setBounds (i < inputFxRows ? fx.removeFromTop (insertRowHeight).withTrimmedBottom (2) : juce::Rectangle<int>());
-    }
-    slateInsertsY = area.getY();
-    area.removeFromTop (slateHeading);
-    for (int i = 0; i < slots.size(); ++i)
-    {
-        slots[i]->setBounds (i < insertRows() ? area.removeFromTop (insertRowHeight - 2) : juce::Rectangle<int>());
-        slotPower[i]->setBounds (slots[i]->getBounds().withWidth (slots[i]->getHeight() + 1).translated (1, 0));
-        area.removeFromTop (i < insertRows() ? 2 : 0);
-    }
-    area.removeFromTop (2);
-    slateSendsY = area.getY();
-    area.removeFromTop (slateHeading);
-    for (int i = 0; i < sendRows(); ++i)
-    {
-        auto row = area.removeFromTop (sendRowHeight - 2);
-        if (hasSends())
+        inputSlot.setBounds (isMaster() ? none : in);
+        r.removeFromTop (2);
+        outputSlot.setBounds (r.removeFromTop (15).withTrimmedLeft (22));
+    }, [&] { inputSlot.setBounds (none); outputSlot.setBounds (none); outputsKey.setBounds (none); });
+
+    // INPUT: Input FX, then GAIN and HPF
+    if (knobs)
+        section ("INPUT", inputFxHeight() + knobRow, [&] (juce::Rectangle<int> r)
         {
-            sendLevels[i]->setBounds (row.removeFromRight (row.getHeight() + 1));
-            row.removeFromRight (2);
-            sendButtons[i]->setBounds (row.withSizeKeepingCentre (row.getWidth(), 16));
-            sendPower[i]->setBounds (sendButtons[i]->getBounds().withWidth (sendButtons[i]->getHeight() + 1).translated (1, 0));
+            auto fx = r.removeFromTop (inputFxHeight());
+            for (int i = 0; i < inputFxKeys.size(); ++i)
+                inputFxKeys[i]->setBounds (i < inputFxRows ? fx.removeFromTop (insertRowHeight).withTrimmedBottom (2) : none);
+            pair (r.removeFromTop (knobRow), tGain, tHpf);
+        }, [&] { for (auto* k : inputFxKeys) k->setBounds (none); tGain.setBounds (none); tHpf.setBounds (none); });
+    else
+        for (auto* k : inputFxKeys)
+            k->setBounds (none);
+
+    // INSERTS
+    slateInsertsY = -1;
+    section ("INSERTS", insertRows() * insertRowHeight, [&] (juce::Rectangle<int> r)
+    {
+        for (int i = 0; i < slots.size(); ++i)
+        {
+            slots[i]->setBounds (i < insertRows() ? r.removeFromTop (insertRowHeight).withTrimmedBottom (2) : none);
+            slotPower[i]->setBounds (slots[i]->getBounds().withWidth (slots[i]->getHeight() + 1).translated (1, 0));
         }
-        area.removeFromTop (2);
-    }
-    outputSlot.setBounds (area.removeFromTop (15));
-    area.removeFromTop (3);
-    // PRE, TAPE, TRANS, WIDTH: each its key and its knob (with its value)
-    for (auto [key, knob] : { std::pair<juce::Component*, juce::Component*> { &preKey, &preGain }, { &tapeKey, &tapeDrive },
-                              { &transKey, &transAmount }, { &widthKey, &widthAmount } })
+    }, [&] { for (int i = 0; i < slots.size(); ++i) { slots[i]->setBounds (none); slotPower[i]->setBounds (none); } });
+
+    if (knobs)
     {
-        auto row = area.removeFromTop (17);
-        key->setBounds (row.removeFromLeft (30).withSizeKeepingCentre (30, 14));
-        row.removeFromLeft (2);
-        knob->setBounds (row);
-        area.removeFromTop (1);
+        section ("DYNAMICS", 2 * knobRow, [&] (juce::Rectangle<int> r)
+        {
+            pair (r.removeFromTop (knobRow), tThresh, tRatio);
+            pair (r.removeFromTop (knobRow), tRelease, tGate);
+        }, [&] { for (auto* k : { &tThresh, &tRatio, &tRelease, &tGate }) k->setBounds (none); });
+        section ("EQ", 4 * knobRow, [&] (juce::Rectangle<int> r)
+        {
+            pair (r.removeFromTop (knobRow), tHf, tHfFreq);
+            pair (r.removeFromTop (knobRow), tHmf, tHmfFreq);
+            pair (r.removeFromTop (knobRow), tLmf, tLmfFreq);
+            pair (r.removeFromTop (knobRow), tLf, tLfFreq);
+        }, [&] { for (auto* k : { &tHf, &tHfFreq, &tHmf, &tHmfFreq, &tLmf, &tLmfFreq, &tLf, &tLfFreq }) k->setBounds (none); });
     }
-    // The pan knob (its value beside it), then solo and mute, then R, I and the automation mode
-    area.removeFromTop (4);
+
+    // SENDS (a + in its heading adds one)
+    const auto hideSends = [&]
     {
-        auto row = area.removeFromTop (30);
-        if (! isMaster())
-            panKnob.setBounds (row.removeFromLeft (30).translated (2, 0));
-    }
-    area.removeFromTop (4);
+        for (int i = 0; i < sendButtons.size(); ++i)
+        {
+            sendButtons[i]->setBounds (none);
+            sendLevels[i]->setBounds (none);
+            sendPower[i]->setBounds (none);
+        }
+        addSendKey.setBounds (none);
+    };
+    if (knobs && hasSends())
+        section ("SENDS", sendRows() * sendRowHeight, [&] (juce::Rectangle<int> r)
+        {
+            addSendKey.setVisible (true);
+            addSendKey.setBounds (r.getRight() - 15, r.getY() - head + 1, 16, 11);
+            for (int i = 0; i < sendButtons.size(); ++i)
+            {
+                if (i >= sendRows())
+                {
+                    sendButtons[i]->setBounds (none);
+                    sendLevels[i]->setBounds (none);
+                    sendPower[i]->setBounds (none);
+                    continue;
+                }
+                auto row = r.removeFromTop (sendRowHeight).withTrimmedBottom (2);
+                sendLevels[i]->setBounds (row.removeFromRight (row.getHeight() + 1));
+                row.removeFromRight (2);
+                sendButtons[i]->setBounds (row.withSizeKeepingCentre (row.getWidth(), 16));
+                sendPower[i]->setBounds (sendButtons[i]->getBounds().withWidth (sendButtons[i]->getHeight() + 1).translated (1, 0));
+            }
+        }, hideSends);
+    else
+        hideSends();
+
+    if (knobs)
+        section ("PAN", knobRow, [&] (juce::Rectangle<int> r) { pair (r.removeFromTop (knobRow), tWidth, tPan); },
+                 [&] { tWidth.setBounds (none); tPan.setBounds (none); });
+
+    // Solo and mute; R, I and the automation mode
     {
-        auto row = area.removeFromTop (21);
+        auto row = area.removeFromTop (22);
         if (! isMaster())
         {
             soloButton.setBounds (row.removeFromLeft (row.getWidth() / 2).reduced (1, 0));
@@ -2762,15 +2959,15 @@ void ChannelStrip::layoutSlate()
             updateAutomationButton();
         }
     }
-    area.removeFromTop (2);
+    area.removeFromTop (4);
     slateFaderTop = area.getY();
 
     const auto fa = faderArea();
-    fader.setBounds (juce::Rectangle<int> (2, fa.getY(), (int) (w * 0.46f), fa.getHeight()));
-    meterRect = juce::Rectangle<int> (w - 16, fa.getY() + 6, 12, fa.getHeight() - 12);
+    fader.setBounds (juce::Rectangle<int> (30, fa.getY(), 32, fa.getHeight()));
+    meterRect = juce::Rectangle<int> (w - 22, fa.getY() + 6, 13, fa.getHeight() - 12);
     grRect = grArea().expanded (1);
     placeMeters();
-    dbLabel.setBounds (juce::Rectangle<int> (4, fa.getBottom() + 2, w - 8, 19));
+    dbLabel.setBounds (juce::Rectangle<int> (6, fa.getBottom() + 2, w - 12, 19));
     if (isMaster())
         bounceKey.setBounds (juce::Rectangle<int> (w - 50, fa.getBottom() + 23, 46, 19));
 }
@@ -3603,6 +3800,29 @@ MixerPanel::MixerPanel (juce::UndoManager& um, AudioEngine& e, ProjectPlayer& p,
     analogButton.setTooltip ("Analog Console: the whole mixer as a large-format desk, every knob of every channel");
     analogButton.onClick = [this] { if (onOpenAnalogConsole) onOpenAnalogConsole(); };
 
+    // Audio Terminal: SHOW - the sections on the strips, each shown or hidden for the whole mixer
+    showCaption.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+    showCaption.setColour (juce::Label::textColourId, theme::dimText);
+    addChildComponent (showCaption);
+    for (const auto* name : { "I/O", "INPUT", "INSERTS", "DYNAMICS", "EQ", "SENDS", "PAN" })
+    {
+        auto* key = showKeys.add (new juce::TextButton (name));
+        key->setClickingTogglesState (false);
+        key->setWantsKeyboardFocus (false);
+        key->setTooltip (juce::String ("Show or hide ") + name + " on every channel");
+        key->onClick = [this, n = juce::String (name)]
+        {
+            auto list = juce::StringArray::fromTokens (project.getProperty ("terminalHidden").toString(), ",", "");
+            if (list.contains (n)) list.removeString (n); else list.add (n);
+            project.setProperty ("terminalHidden", list.joinIntoString (","), nullptr);   // (kept with the project, not an undo step)
+            updateShowKeys();
+            relayoutStrips();
+            if (onLayoutChanged)
+                onLayoutChanged();
+        };
+        addChildComponent (key);
+    }
+
     title.setText ("Mixer", juce::dontSendNotification);
     title.setFont (juce::FontOptions (13.0f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, theme::text);
@@ -3804,7 +4024,7 @@ void MixerPanel::refreshConsoleBox()
         consoleBox.addItem ("Other plugin...", 98);
     }
     consoleBox.setSelectedId (selected, juce::dontSendNotification);
-    const bool show = ! stripCandidates.isEmpty() || current.isNotEmpty() || allPluginTypes != nullptr;
+    const bool show = ! theme::slateSkin() && (! stripCandidates.isEmpty() || current.isNotEmpty() || allPluginTypes != nullptr);
     consoleBox.setVisible (show);
     consoleCaption.setVisible (show);
 }
@@ -4133,10 +4353,44 @@ void MixerPanel::paint (juce::Graphics& g)
     g.fillRect (0, headerHeight - 1, getWidth(), 1);
 }
 
+void MixerPanel::updateShowKeys()
+{
+    const auto hidden = juce::StringArray::fromTokens (project.getProperty ("terminalHidden").toString(), ",", "");
+    for (auto* k : showKeys)
+    {
+        const bool shown = ! hidden.contains (k->getButtonText());
+        k->setColour (juce::TextButton::buttonColourId, shown ? juce::Colour (0xffb8bec5) : juce::Colour (0xff2e3338));
+        k->setColour (juce::TextButton::textColourOffId, shown ? juce::Colour (0xff15181b) : juce::Colour (0xff8b949e));
+    }
+}
+
 void MixerPanel::resized()
 {
     auto area = getLocalBounds();
     auto header = area.removeFromTop (headerHeight).reduced (8, 3);
+    const bool terminal = theme::slateSkin();
+    for (auto* c : std::initializer_list<juce::Component*> { &narrowButton, &consoleButton, &busCompButton, &automixButton, &commentsButton,
+                                                              &zonesButton, &consoleViewButton, &analogButton, &consoleBox, &consoleCaption })
+        c->setVisible (! terminal);
+    showCaption.setVisible (terminal);
+    for (auto* k : showKeys)
+        k->setVisible (terminal);
+    if (terminal)
+    {
+        updateShowKeys();
+        closeButton.setBounds (header.removeFromRight (60));
+        title.setBounds (header.removeFromLeft (60));
+        filterBox.setBounds (header.removeFromLeft (110));
+        header.removeFromLeft (14);
+        showCaption.setBounds (header.removeFromLeft (40));
+        for (auto* k : showKeys)
+        {
+            k->setBounds (header.removeFromLeft (k->getButtonText().length() * 7 + 26));
+            header.removeFromLeft (4);
+        }
+    }
+    else
+    {
     closeButton.setBounds (header.removeFromRight (60));
     header.removeFromRight (16);
     consoleBox.setBounds (header.removeFromRight (240));
@@ -4159,6 +4413,7 @@ void MixerPanel::resized()
     consoleViewButton.setBounds (header.removeFromLeft (70));
     header.removeFromLeft (6);
     analogButton.setBounds (header.removeFromLeft (64));
+    }
 
     // Narrow strips are the same strips, drawn smaller.
     const auto scale = stripScale();
@@ -4183,12 +4438,28 @@ void MixerPanel::resized()
     };
 
     if (masterStrip != nullptr)
-        place (*masterStrip, content.removeFromRight (stripW));
+    {
+        if (terminal)
+        {
+            // Audio Terminal: the master strip, wide: the bus compressor (its meter and knobs) on top, the master below
+            auto column = content.removeFromRight (terminalMasterWidth);
+            if (busComp.getParentComponent() != &body)
+                body.addAndMakeVisible (busComp);
+            busComp.setVisible (true);
+            busComp.setTransform ({});
+            busComp.setBounds (column.removeFromTop (MasterBusCompressorPanel::slateHeight).reduced (4, 4));
+            masterStrip->setTransform ({});
+            masterStrip->setMeterHost (nullptr);
+            masterStrip->setBounds (column);
+        }
+        else
+            place (*masterStrip, content.removeFromRight (stripW));
+    }
 
     // The bus compressor, when shown: the user's own (console mode) or the built-in one. Slate: the master section
     // (scope, bus compressor, meters, Master Vol), the built-in compressor inside it.
     const bool console = consolePanel.isAvailable();
-    const bool section = theme::slateSkin() && ! console;
+    const bool section = false;   // (Audio Terminal: no centre section; the master strip carries the bus compressor)
     masterSection->setVisible (section);
     // (Slate: it sits in the middle of the channels, as a console's centre section - laid out with them below)
     const int sectionWidth = section ? MasterSection::sectionWidth : 0;
@@ -4200,12 +4471,12 @@ void MixerPanel::resized()
             body.addChildComponent (busComp);
     }
     consolePanel.setVisible (console && showsBusComp());
-    if (! section)
+    if (! section && ! terminal)
         busComp.setVisible (! console && showsBusComp());
 
     if (consolePanel.isVisible())
         consolePanel.setBounds (content.removeFromRight (consolePanel.widthForHeight (content.getHeight())));
-    else if (busComp.isVisible() && ! section)
+    else if (busComp.isVisible() && ! section && ! terminal)
         busComp.setBounds (content.removeFromRight (MasterBusCompressorPanel::panelWidth));
 
     // The zones: the left one's strips at the left, the right one's beside the master; the rest scroll between them.
