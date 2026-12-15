@@ -6,12 +6,12 @@
     Several audio interfaces used as one: a combined ("aggregate") device made
     from the interfaces you pick, with one of them as the clock and drift
     correction on the others. macOS only (Core Audio); elsewhere isSupported()
-    is false. The combined device is private to Audio Tech Pro and goes away
+    is false. The combined device is private to Audio Terminal and goes away
     when the app quits; it's made again from the saved setup at the next start.
 */
 namespace riff::aggregate
 {
-    inline const juce::String deviceName { "Audio Tech Pro Combined" };
+    inline const juce::String deviceName { "Audio Terminal Combined" };
     inline const juce::String deviceUid { "com.audiotechpro.combined" };
 
     struct Interface

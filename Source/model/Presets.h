@@ -6,7 +6,7 @@ namespace riff::presets
 {
     /**
         Presets for inserts, as Pro Tools' and Cubase's plug-in headers keep them: per plug-in, in the user's
-        Presets folder (Audio Tech Pro/Presets/<plug-in>/<name>.atppreset). A built-in effect's preset is its
+        Presets folder (Audio Terminal/Presets/<plug-in>/<name>.atppreset). A built-in effect's preset is its
         knob values; another maker's plug-in's is its own saved state.
 
         One preset per plug-in can be its Default ("Set as Default"): every new instance starts from it.

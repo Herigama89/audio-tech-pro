@@ -23,7 +23,7 @@ title: Settings and Performance
 
 ## Steady performance: the process buffer range
 
-Like Logic Pro, Audio Tech Pro doesn't process every track inside each small audio buffer. The tracks you aren't playing live are processed **ahead of time**, in larger blocks, on their own threads across all your computer's cores. Only the **live** tracks run at the small I/O buffer:
+Like Logic Pro, Audio Terminal doesn't process every track inside each small audio buffer. The tracks you aren't playing live are processed **ahead of time**, in larger blocks, on their own threads across all your computer's cores. Only the **live** tracks run at the small I/O buffer:
 
 - the instrument track your MIDI keyboard plays (the selected one),
 - armed and input-monitored tracks,

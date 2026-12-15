@@ -60,10 +60,10 @@ ScreenRecordPanel::ScreenRecordPanel (const ScreenRecordSettings& initial, const
         addAndMakeVisible (l);
     }
 
-    captureBox.addItem ("Audio Tech Pro's windows", 1);
+    captureBox.addItem ("Audio Terminal's windows", 1);
     captureBox.addItem ("The whole screen", 2);
     captureBox.setSelectedId (initial.wholeScreen ? 2 : 1, juce::dontSendNotification);
-    captureBox.setTooltip ("The app's windows: just Audio Tech Pro and its plugin windows; everything else stays private.");
+    captureBox.setTooltip ("The app's windows: just Audio Terminal and its plugin windows; everything else stays private.");
     addAndMakeVisible (captureBox);
 
     int id = 1, selected = 1;

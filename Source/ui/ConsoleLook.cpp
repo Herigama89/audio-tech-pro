@@ -256,6 +256,27 @@ void ConsoleLook::drawKeyBackground (juce::Graphics& g, juce::Button& button, co
         return;
     }
 
+    if (style == look::Key::slot && theme::slateSkin())
+    {
+        // Audio Terminal: a glossy black window; one in use has a green light on its left
+        const auto used = backgroundColour == theme::stripSlotOn;
+        looks::drawGlossySlot (g, area, 3.0f);
+        if (used && area.getHeight() >= 8.0f)
+        {
+            const auto led = juce::Rectangle<float> (5.0f, 5.0f).withCentre ({ area.getX() + 6.0f, area.getCentreY() });
+            g.setColour (juce::Colour (0xff3ee06b).withAlpha (0.35f));
+            g.fillEllipse (led.expanded (1.5f));
+            g.setColour (juce::Colour (0xff3ee06b));
+            g.fillEllipse (led);
+        }
+        if (over)
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.06f));
+            g.fillRoundedRectangle (area, 3.0f);
+        }
+        return;
+    }
+
     if (style == look::Key::slot && theme::glassSkin())
     {
         // Liquid Glass: an empty slot a soft recess; a used one tinted in the accent with a lit edge
@@ -1248,6 +1269,92 @@ void GainReductionMeter::push (float reductionDb)
 void GainReductionMeter::paint (juce::Graphics& g)
 {
     auto bounds = getLocalBounds().toFloat();
+
+    // Audio Terminal: the black compression meter, drawn - a dark bezel with a chrome edge, a black glass face,
+    // thick white ticks 0 to 20 (left to right), "dB COMPRESSION", a white needle, a glossy glass and a screw below
+    if (theme::slateSkin())
+    {
+        auto frame = bounds.reduced (1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRoundedRectangle (frame.translated (0.0f, 3.0f), 4.0f);
+        juce::ColourGradient bezel (juce::Colour (0xff3a3c40), 0.0f, frame.getY(), juce::Colour (0xff1a1b1d), 0.0f, frame.getBottom(), false);
+        bezel.addColour (0.5, juce::Colour (0xff232528));
+        g.setGradientFill (bezel);
+        g.fillRoundedRectangle (frame, 4.0f);
+        g.setColour (juce::Colours::black);
+        g.drawRoundedRectangle (frame.reduced (0.5f), 4.0f, 1.0f);
+        g.setColour (juce::Colour (0xff55585d));
+        g.drawHorizontalLine ((int) frame.getY() + 1, frame.getX() + 4.0f, frame.getRight() - 4.0f);
+
+        auto face = frame.reduced (7.0f).withTrimmedBottom (10.0f);
+        g.setColour (juce::Colour (0xff8c9096));
+        g.drawRoundedRectangle (face.expanded (1.0f), 2.5f, 1.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff141516), face.getCentreX(), face.getY() + face.getHeight() * 0.4f,
+                                                 juce::Colour (0xff030303), face.getX(), face.getBottom(), true));
+        g.fillRoundedRectangle (face, 2.0f);
+
+        {
+            juce::Graphics::ScopedSaveState state (g);
+            g.reduceClipRegion (face.toNearestInt());
+            // the drawing's units: a 330 x 160 window (x from 4, y from 20) fitted into the face
+            const auto k = juce::jmin (face.getWidth() / 330.0f, face.getHeight() / 160.0f);
+            const auto ox = face.getCentreX() - (4.0f + 165.0f) * k, oy = face.getCentreY() - (20.0f + 80.0f) * k;
+            const auto P = [&] (float x, float y) { return juce::Point<float> (ox + x * k, oy + y * k); };
+            const auto angleOf = [] (float gr) { return juce::degreesToRadians (-33.0f + 66.0f * juce::jlimit (0.0f, 1.0f, gr / fullScaleDb)); };
+            const auto at = [&] (float a, float r) { return P (169.0f + r * std::sin (a), 280.0f - r * std::cos (a)); };
+            const auto ink = juce::Colour (0xffd9dcdf);
+            g.setFont (juce::FontOptions (24.0f * k));
+            for (const auto gr : { 0.0f, 4.0f, 8.0f, 12.0f, 16.0f, 20.0f })
+            {
+                const auto a = angleOf (gr);
+                juce::Path tick;
+                tick.startNewSubPath (at (a, 200.0f));
+                tick.lineTo (at (a, 228.0f));
+                g.setColour (ink);
+                g.strokePath (tick, juce::PathStrokeType (5.0f * k, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                const auto c = at (a, 240.0f);
+                juce::Graphics::ScopedSaveState turn (g);
+                g.addTransform (juce::AffineTransform::rotation (a, c.x, c.y));
+                g.drawText (juce::String ((int) gr), juce::Rectangle<float> (40.0f * k, 26.0f * k).withCentre (c), juce::Justification::centred, false);
+            }
+            g.setColour (juce::Colour (0xffc9cdd1));
+            g.setFont (juce::FontOptions (19.0f * k));
+            g.drawText ("dB", juce::Rectangle<float> (120.0f * k, 22.0f * k).withCentre (P (169.0f, 121.0f)), juce::Justification::centred, false);
+            g.drawText ("COMPRESSION", juce::Rectangle<float> (220.0f * k, 22.0f * k).withCentre (P (169.0f, 145.0f)), juce::Justification::centred, false);
+            const auto a = angleOf (needle);
+            g.setColour (juce::Colours::black.withAlpha (0.7f));
+            g.drawLine ({ at (a, 120.0f) + juce::Point<float> (2.0f * k, 2.0f * k), at (a, 234.0f) + juce::Point<float> (2.0f * k, 2.0f * k) }, 4.0f * k);
+            g.setColour (juce::Colour (0xfff4f5f6));
+            g.drawLine ({ at (a, 120.0f), at (a, 234.0f) }, juce::jmax (1.2f, 3.0f * k));
+        }
+        // the glass: a shine over the top left, stopping at a crisp edge; a bright line along the top
+        {
+            juce::Graphics::ScopedSaveState state (g);
+            g.reduceClipRegion (face.toNearestInt());
+            juce::Path shine;
+            shine.startNewSubPath (face.getTopLeft());
+            shine.lineTo (face.getX() + face.getWidth() * 0.62f, face.getY());
+            shine.lineTo (face.getX(), face.getY() + face.getHeight() * 0.78f);
+            shine.closeSubPath();
+            g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.20f), face.getX(), face.getY(),
+                                                     juce::Colours::white.withAlpha (0.06f), face.getX() + face.getWidth() * 0.3f, face.getY() + face.getHeight() * 0.4f, false));
+            g.fillPath (shine);
+            g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.0f), face.getX(), 0.0f, juce::Colours::white.withAlpha (0.0f), face.getRight(), 0.0f, false));
+            juce::ColourGradient line (juce::Colours::transparentWhite, face.getX(), 0.0f, juce::Colours::transparentWhite, face.getRight(), 0.0f, false);
+            line.addColour (0.5, juce::Colours::white.withAlpha (0.45f));
+            g.setGradientFill (line);
+            g.fillRect (face.getX() + 3.0f, face.getY() + 2.0f, face.getWidth() - 6.0f, 1.0f);
+        }
+        // the screw
+        const auto screw = juce::Rectangle<float> (8.0f, 8.0f).withCentre ({ frame.getCentreX(), frame.getBottom() - 6.0f });
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffb9bcc0), screw.getX() + 2.5f, screw.getY() + 2.0f, juce::Colour (0xff4f5256), screw.getRight(), screw.getBottom(), true));
+        g.fillEllipse (screw);
+        g.setColour (juce::Colour (0xff0b0b0c));
+        g.drawEllipse (screw, 0.8f);
+        g.setColour (juce::Colour (0xff1c1d1f));
+        g.drawLine (screw.getX() + 1.6f, screw.getCentreY() + 1.0f, screw.getRight() - 1.6f, screw.getCentreY() - 1.0f, 1.1f);
+        return;
+    }
 
     // Themes > Bus Comp meter: a photo meter, our needle on it.
     if (looks::drawMeter (g, bounds, needle))

@@ -1,9 +1,9 @@
 tab: Start
 title: Welcome and Quick Start
 ---
-# Welcome to Audio Tech Pro
+# Welcome to Audio Terminal
 
-Audio Tech Pro is a complete studio: record audio and MIDI, edit, play instruments, mix with a full console and almost a hundred effects, and export your song. This manual explains every part of the program and every plugin that comes with it, with pictures.
+Audio Terminal is a complete studio: record audio and MIDI, edit, play instruments, mix with a full console and almost a hundred effects, and export your song. This manual explains every part of the program and every plugin that comes with it, with pictures.
 
 > Press **F1** at any time to open this manual. Use the tabs at the top to move between its parts, the list on the left to pick a chapter, and the search box to find any word. **Help > Manual (PDF)** opens the same manual as a PDF you can print or read on your phone.
 
@@ -20,10 +20,10 @@ Pictures with **numbered dots** have a key under them: each number explains the 
 
 ## Installing
 
-**Mac (Apple Silicon or Intel):** open the `.dmg` and drag Audio Tech Pro to Applications, or run the `.pkg` installer. Because the app is not from the App Store, macOS may say it "can't be opened" or "is damaged". Open **Terminal** (Applications > Utilities) and paste this one line, then press Return and type your password:
+**Mac (Apple Silicon or Intel):** open the `.dmg` and drag Audio Terminal to Applications, or run the `.pkg` installer. Because the app is not from the App Store, macOS may say it "can't be opened" or "is damaged". Open **Terminal** (Applications > Utilities) and paste this one line, then press Return and type your password:
 
 ```
-APP="/Applications/Audio Tech Pro.app"; sudo xattr -cr "$APP"; sudo codesign --force --deep --sign - "$APP"; open "$APP"
+APP="/Applications/Audio Terminal.app"; sudo xattr -cr "$APP"; sudo codesign --force --deep --sign - "$APP"; open "$APP"
 ```
 
 You only need to do this once after each new version.

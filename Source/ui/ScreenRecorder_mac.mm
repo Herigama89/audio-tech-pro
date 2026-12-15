@@ -329,7 +329,7 @@ API_AVAILABLE(macos(12.3))
             {
                 NSString* why = self->writer.status == AVAssetWriterStatusFailed
                                     ? (self->writer.error.localizedDescription ?: @"Writing the video failed.")
-                                    : @"No picture was captured, so there's no video. Check that Audio Tech Pro may record the screen.";
+                                    : @"No picture was captured, so there's no video. Check that Audio Terminal may record the screen.";
                 [self->writer cancelWriting];
                 done (why);
                 return;
@@ -409,9 +409,9 @@ namespace
 {
     juce::String toJuce (NSString* s) { return s != nil ? juce::String (juce::CharPointer_UTF8 ([s UTF8String])) : juce::String(); }
 
-    const char* permissionText = "Audio Tech Pro needs permission to record the screen. Allow it in System Settings > "
-                                 "Privacy & Security > Screen & System Audio Recording, then quit and reopen Audio Tech Pro.\n\n"
-                                 "If it's already switched on: select Audio Tech Pro in that list, remove it with the minus button, "
+    const char* permissionText = "Audio Terminal needs permission to record the screen. Allow it in System Settings > "
+                                 "Privacy & Security > Screen & System Audio Recording, then quit and reopen Audio Terminal.\n\n"
+                                 "If it's already switched on: select Audio Terminal in that list, remove it with the minus button, "
                                  "add it again with the plus button (or just switch it on when asked), then reopen the app. "
                                  "(macOS ties the permission to the copy of the app it was given to; from this version on, "
                                  "updates keep it.)";
@@ -621,7 +621,7 @@ namespace
 
                         if (app == nil)
                         {
-                            report (nil, {}, "Couldn't find Audio Tech Pro's windows on this display. Try recording the whole screen.");
+                            report (nil, {}, "Couldn't find Audio Terminal's windows on this display. Try recording the whole screen.");
                             return;
                         }
                         filter = [[SCContentFilter alloc] initWithDisplay: display includingApplications: @[ app ] exceptingWindows: @[]];

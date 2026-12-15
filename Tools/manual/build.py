@@ -249,7 +249,7 @@ cdir = os.path.join(out, 'chapters')
 shutil.rmtree(cdir, ignore_errors=True)
 os.makedirs(cdir)
 with open(os.path.join(out, 'index.txt'), 'w', encoding='utf-8') as idx:
-    idx.write('# Audio Tech Pro manual: tab|file|title (in order)\n')
+    idx.write('# Audio Terminal manual: tab|file|title (in order)\n')
     for i, (tab, s, title, md) in enumerate(chapters):
         name = '%02d-%s.md' % (i + 1, s)
         open(os.path.join(cdir, name), 'w', encoding='utf-8').write(md)
@@ -275,7 +275,7 @@ if '--pdf' in sys.argv:
         body = markdown.markdown(md, extensions=['fenced_code', 'sane_lists'])
         body = body.replace('<h1>', '<h1 id="%s">' % s, 1)
         parts.append('<section class="chapter">%s</section>' % body)
-    page = '''<!doctype html><html><head><meta charset="utf-8"><title>Audio Tech Pro Manual</title><style>
+    page = '''<!doctype html><html><head><meta charset="utf-8"><title>Audio Terminal Manual</title><style>
 @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
 body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d1f24; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
@@ -294,7 +294,7 @@ pre { background: #f0f0f2; padding: 3mm; white-space: pre-wrap; word-break: brea
 blockquote { margin: 3mm 0; padding: 2mm 4mm; background: #fff4e8; border-left: 4px solid #e0701a; }
 li { margin: 0.6mm 0; }
 </style></head><body>
-<div class="cover"><h1>Audio Tech Pro</h1><p>The Manual - the DAW and its plugins, and how to use them</p><img src="img/main-window.jpg"></div>
+<div class="cover"><h1>Audio Terminal</h1><p>The Manual - the DAW and its plugins, and how to use them</p><img src="img/main-window.jpg"></div>
 <div class="toc"><h1>Contents</h1><ul>%s</ul></div>
 %s</body></html>''' % ('\n'.join(toc), '\n'.join(parts))
     htmlfile = os.path.join(out, 'manual.html')
@@ -305,9 +305,9 @@ li { margin: 0.6mm 0; }
         pg = b.new_page()
         pg.goto('file://' + htmlfile)
         pg.wait_for_load_state('networkidle')
-        pg.pdf(path=os.path.join(out, 'Audio Tech Pro Manual.pdf'), format='A4', print_background=True, display_header_footer=True,
+        pg.pdf(path=os.path.join(out, 'Audio Terminal Manual.pdf'), format='A4', print_background=True, display_header_footer=True,
                header_template='<div></div>',
-               footer_template='<div style="font-size:8px;width:100%;text-align:center;color:#888;">Audio Tech Pro Manual - <span class="pageNumber"></span></div>',
+               footer_template='<div style="font-size:8px;width:100%;text-align:center;color:#888;">Audio Terminal Manual - <span class="pageNumber"></span></div>',
                margin={'top': '16mm', 'bottom': '18mm', 'left': '14mm', 'right': '14mm'})
         b.close()
     os.remove(htmlfile)

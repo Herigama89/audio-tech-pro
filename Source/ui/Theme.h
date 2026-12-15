@@ -3,7 +3,7 @@
 #include <JuceHeader.h>
 
 /**
-    The Audio Tech Pro look: a dark digital console with neon-blue LED-ring
+    The Audio Terminal look: a dark digital console with neon-blue LED-ring
     encoders, blue LED meters, backlit keys and dark fader caps.
 
     Colours live here; how controls are drawn lives in ConsoleLook.

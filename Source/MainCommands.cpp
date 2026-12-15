@@ -685,7 +685,7 @@ void MainComponent::showManual (const juce::String& chapter)
     if (manualWindow == nullptr)
     {
         auto* panel = new ManualPanel();
-        manualWindow = std::make_unique<EditorWindow> ("Audio Tech Pro Manual", panel, true, [this]
+        manualWindow = std::make_unique<EditorWindow> ("Audio Terminal Manual", panel, true, [this]
         {
             juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<MainComponent> (this)]
             {

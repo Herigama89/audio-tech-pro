@@ -3,7 +3,7 @@ title: Using Effects and Plugins
 ---
 # Using Effects and Plugins
 
-Audio Tech Pro comes with 95 effects (all described in the **Plugins** tab), and it also runs your own **VST3**, **Audio Unit** (Mac) and **CLAP** plugins.
+Audio Terminal comes with 95 effects (all described in the **Plugins** tab), and it also runs your own **VST3**, **Audio Unit** (Mac) and **CLAP** plugins.
 
 ## Adding an effect
 
@@ -12,7 +12,7 @@ Click an empty **insert slot** on a mixer strip (or in the Inspector, or beside 
 
 - **Search** - type part of a name.
 - **Favorites** - click the star beside any plugin to add it here.
-- **Maker** - the built-in effects ("Audio Tech Pro"), then your plugins by company.
+- **Maker** - the built-in effects ("Audio Terminal"), then your plugins by company.
 - **Category** - EQ, Dynamics, Delay, Reverb, Modulation, Distortion, Filter, Amps and Pedals, Pitch, Imaging, Utility, Specialized, Metering, Multi Effects, Legacy.
 - **Format** - VST3, AU or CLAP.
 

@@ -382,7 +382,7 @@ juce::File Files::folder()
     if (folderOverride() != juce::File())
         return folderOverride();
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-        .getChildFile ("Audio Tech Pro").getChildFile ("Stem Separation");
+        .getChildFile ("Audio Terminal").getChildFile ("Stem Separation");
 }
 
 void Files::setFolderForTests (const juce::File& f) { folderOverride() = f; }

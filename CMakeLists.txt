@@ -7,7 +7,7 @@ if(NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the app runs on")
 endif()
 
-project(AudioTechPro VERSION 1.28.0 LANGUAGES C CXX)
+project(AudioTechPro VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -184,12 +184,12 @@ endif()
 # The app
 # ---------------------------------------------------------------------------
 juce_add_gui_app(AudioTechPro
-    PRODUCT_NAME "Audio Tech Pro"
-    COMPANY_NAME "Audio Tech Pro"
-    BUNDLE_ID    "com.audiotechpro.app"
+    PRODUCT_NAME "Audio Terminal"
+    COMPANY_NAME "Audio Terminal"
+    BUNDLE_ID    "com.audioterminal.app"
     ICON_BIG     "${CMAKE_CURRENT_SOURCE_DIR}/Resources/AppIcon.png"
     MICROPHONE_PERMISSION_ENABLED TRUE
-    MICROPHONE_PERMISSION_TEXT "Audio Tech Pro needs audio input access to record."
+    MICROPHONE_PERMISSION_TEXT "Audio Terminal needs audio input access to record."
 )
 
 juce_generate_juce_header(AudioTechPro)

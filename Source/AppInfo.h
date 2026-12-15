@@ -9,10 +9,10 @@
 */
 namespace riff::app
 {
-    inline const juce::String name        { "Audio Tech Pro" };
-    inline const juce::String shortName   { "ATP" };
+    inline const juce::String name        { "Audio Terminal" };
+    inline const juce::String shortName   { "AT" };
     inline const juce::String synthName   { "Tech Synth" };
-    inline const juce::String effectsName { "Audio Tech Pro effects" };
+    inline const juce::String effectsName { "Audio Terminal effects" };
 
     inline const juce::String projectExtension    { ".atp" };
     inline const juce::String oldProjectExtension { ".riff" };   // still opens

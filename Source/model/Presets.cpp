@@ -83,7 +83,7 @@ juce::File root()
 {
     if (testRoot() != juce::File())
         return testRoot();
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Audio Tech Pro").getChildFile ("Presets");
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Audio Terminal").getChildFile ("Presets");
 }
 
 void setRootForTests (const juce::File& folder) { testRoot() = folder; }

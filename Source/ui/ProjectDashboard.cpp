@@ -406,7 +406,7 @@ void ProjectDashboard::choose (Card* card)
 void ProjectDashboard::updateFolderButton()
 {
     if (settings.folder == juce::File())
-        settings.folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Audio Tech Pro").getChildFile ("Projects");
+        settings.folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Audio Terminal").getChildFile ("Projects");
     folderButton.setButtonText (settings.folder.getParentDirectory().getFileName() + juce::String (juce::CharPointer_UTF8 (" \xe2\x96\xb8 ")) + settings.folder.getFileName());
     folderButton.setTooltip (settings.folder.getFullPathName());
 }

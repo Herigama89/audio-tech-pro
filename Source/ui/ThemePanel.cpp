@@ -790,7 +790,7 @@ void ThemePanel::exportTheme()
             return;
         auto file = fc.getResult().withFileExtension ("atptheme");
         auto* o = new juce::DynamicObject();
-        o->setProperty ("app", "Audio Tech Pro");
+        o->setProperty ("app", "Audio Terminal");
         o->setProperty ("kind", "theme");
         o->setProperty ("version", 1);
         o->setProperty ("name", file.getFileNameWithoutExtension().isNotEmpty() ? file.getFileNameWithoutExtension() : name);
@@ -815,7 +815,7 @@ void ThemePanel::importTheme()
         const auto text = json.getProperty ("settings", {}).toString();
         if (json.getProperty ("kind", {}).toString() != "theme" || text.isEmpty())
         {
-            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Import Theme", "That isn't an Audio Tech Pro theme file.");
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Import Theme", "That isn't an Audio Terminal theme file.");
             return;
         }
         auto& self = *safe;

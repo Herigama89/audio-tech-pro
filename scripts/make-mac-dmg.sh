@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes "Audio Tech Pro <version>.dmg" next to the riff folder: open it and drag the app onto
+# Makes "Audio Terminal <version>.dmg" next to the riff folder: open it and drag the app onto
 # Applications, as with Logic. One app for Apple Silicon and Intel Macs (macOS 11 or later).
 #   sh scripts/make-mac-dmg.sh
 # Uses the app already built by make-mac-pkg.sh if it's there; builds it otherwise.
@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 VERSION=$(sed -n 's/^project(AudioTechPro VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-NAME="Audio Tech Pro"
+NAME="Audio Terminal"
 OUT="$(cd .. && pwd)/${NAME} ${VERSION}.dmg"
 APP="build-universal/AudioTechPro_artefacts/Release/${NAME}.app"
 

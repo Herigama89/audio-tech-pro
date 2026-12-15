@@ -41,7 +41,7 @@ namespace riff::stems
     juce::StringArray sourceNames (int count);
 
     /** Where the model and ONNX Runtime are kept (downloaded the first time stems are split, from this
-        app's GitHub release "stem-models-v1"), per user: <app data>/Audio Tech Pro/Stem Separation. */
+        app's GitHub release "stem-models-v1"), per user: <app data>/Audio Terminal/Stem Separation. */
     struct Files
     {
         static juce::File folder();

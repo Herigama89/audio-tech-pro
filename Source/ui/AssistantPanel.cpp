@@ -370,7 +370,7 @@ AssistantSettingsPanel::AssistantSettingsPanel (const juce::String& apiKey, cons
     addAndMakeVisible (consoleLink);
 
     help.setText ("The assistant uses your own Anthropic API key, and its use is billed to your Anthropic account. "
-                  "The key is kept on this computer in Audio Tech Pro's settings and is only sent to api.anthropic.com. "
+                  "The key is kept on this computer in Audio Terminal's settings and is only sent to api.anthropic.com. "
                   "Each message sends Claude a description of your project (track names, settings, notes) so it can help; "
                   "your audio is never uploaded.",
                   juce::dontSendNotification);

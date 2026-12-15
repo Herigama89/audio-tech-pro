@@ -27,6 +27,9 @@ namespace riff::looks
     /** The white glass fader cap (Themes > Faders "White glass", and the instruments' MIX tabs). */
     juce::Image whiteGlassCap();
 
+    /** Audio Terminal's fader cap: its line red (the master's) for the next caps drawn, or white. */
+    void setRedCapLine (bool red) noexcept;
+
     /** A photo cap's width for a height (for the strip's fader). */
     float capWidthForHeight (float height);
 
@@ -46,6 +49,13 @@ namespace riff::looks
         a dotted scale lit in the accent up to the value. */
     bool drawKnurledKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
                           bool fromCentre, bool enabled, juce::Colour cap = {});
+
+    /** Audio Terminal's brushed-metal panel (a strip, a section): lighter in the middle, darker at the sides, a dark
+        edge, lit along its top, a shadow below. */
+    void drawMetalPanel (juce::Graphics& g, juce::Rectangle<float> area, float corner);
+
+    /** A glossy display window (an insert slot, a name, a readout): near black with a glass shine on its top half. */
+    void drawGlossySlot (juce::Graphics& g, juce::Rectangle<float> area, float corner, juce::Colour base = juce::Colour (0xff0b0d0f));
 
     bool drawCapKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
                       bool fromCentre, bool enabled, juce::Colour section = {}, bool pan = false);

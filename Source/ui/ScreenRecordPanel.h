@@ -22,7 +22,7 @@ struct ScreenRecordSettings
 
     static juce::File defaultFolder()
     {
-        return juce::File::getSpecialLocation (juce::File::userMoviesDirectory).getChildFile ("Audio Tech Pro");
+        return juce::File::getSpecialLocation (juce::File::userMoviesDirectory).getChildFile ("Audio Terminal");
     }
 
     /** A new file name in the folder, named after the project and the time. */

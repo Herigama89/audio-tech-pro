@@ -127,7 +127,7 @@ juce::File folder()
         places.add (app.getChildFile ("Contents/Resources/Nemix Library"));
        #endif
         places.add (juce::File::getSpecialLocation (juce::File::currentExecutableFile).getSiblingFile ("Nemix Library"));
-        places.add (juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Audio Tech Pro").getChildFile ("Nemix Library"));
+        places.add (juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Audio Terminal").getChildFile ("Nemix Library"));
         // (working on the app itself: the library in the source folder, a few folders up from the program)
         auto up = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory();
         for (int i = 0; i < 7 && up != up.getParentDirectory(); ++i, up = up.getParentDirectory())

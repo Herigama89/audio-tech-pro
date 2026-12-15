@@ -242,29 +242,34 @@ CreamKey::CreamKey (const juce::String& letter, juce::Colour litColour) : juce::
 
 void CreamKey::paintUncached (juce::Graphics& g, bool over, bool down)
 {
-    // Slate: solid keys - solo amber, mute teal (dimmed when off, lit when on); the others slate grey until lit
+    // Audio Terminal: grey hardware keys with a shadow, lit in their colour when on (dark letters)
     if (theme::slateSkin() && ! onArt)
     {
-        const auto face = getLocalBounds().toFloat().reduced (1.0f);
+        auto face = getLocalBounds().toFloat().reduced (1.5f, 2.0f).withTrimmedBottom (1.0f);
         const bool on = getToggleState();
-        const bool coloured = getName() == "M" || getName() == "S";
-        auto top = on ? lit.brighter (0.15f) : coloured ? lit.withMultipliedSaturation (0.55f).withMultipliedBrightness (0.6f) : juce::Colour (0xff34454f);
-        auto bottom = on ? lit.darker (0.12f) : coloured ? top.darker (0.15f) : juce::Colour (0xff26343d);
+        auto top = on ? lit.brighter (0.25f) : juce::Colour (0xffc9ced4);
+        auto bottom = on ? lit.darker (0.15f) : juce::Colour (0xff9aa1a9);
         if (over || down)
         {
-            top = top.brighter (down ? 0.02f : 0.1f);
-            bottom = bottom.brighter (down ? 0.02f : 0.1f);
+            top = top.brighter (down ? 0.0f : 0.08f);
+            bottom = bottom.brighter (down ? 0.0f : 0.08f);
+        }
+        if (down)
+            face = face.translated (0.0f, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.fillRoundedRectangle (face.translated (0.0f, down ? 1.0f : 2.0f), 3.0f);
+        if (on)
+        {
+            g.setColour (lit.withAlpha (0.35f));
+            g.fillRoundedRectangle (face.expanded (2.0f), 5.0f);
         }
         g.setGradientFill (juce::ColourGradient (top, 0.0f, face.getY(), bottom, 0.0f, face.getBottom(), false));
         g.fillRoundedRectangle (face, 3.0f);
-        g.setColour (juce::Colour (0xff0d1418));
+        g.setColour (juce::Colours::black);
         g.drawRoundedRectangle (face.reduced (0.5f), 3.0f, 1.0f);
-        if (on)
-        {
-            g.setColour (juce::Colours::white.withAlpha (0.3f));
-            g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + 2.0f, face.getRight() - 2.0f);
-        }
-        g.setColour (on || coloured ? juce::Colour (0xff0b1a20) : juce::Colour (0xffdfe8ec));
+        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + 2.0f, face.getRight() - 2.0f);
+        g.setColour (juce::Colour (0xff15181b));
         g.setFont (juce::FontOptions (juce::jmin (12.0f, face.getHeight() * 0.58f), juce::Font::bold));
         g.drawText (getName(), face, juce::Justification::centred, false);
         return;
@@ -488,16 +493,17 @@ void Fader::paintFader (juce::Graphics& g)
     if (style == 11)
     {
         const auto capY = yForValue (getValue());
-        const auto h = capHeight() * 1.25f, w = h * 20.0f / 44.0f;
+        const auto h = capHeight() * 1.25f, w = h * 30.0f / 44.0f;
         const auto top = capHeight() * 0.5f - 6.0f, bottom = bounds.getHeight() - capHeight() * 0.5f + 6.0f;
-        g.setColour (juce::Colour (0xff0f151d));
-        g.fillRoundedRectangle (juce::Rectangle<float> (cx - 2.0f, top, 4.0f, juce::jmax (0.0f, capY - top)), 2.0f);
-        const auto lit = juce::Rectangle<float> (cx - 1.5f, capY, 3.0f, juce::jmax (0.0f, bottom - capY));
-        g.setColour (theme::accent.withAlpha (isEnabled() ? 0.25f : 0.1f));
-        g.fillRoundedRectangle (lit.expanded (1.5f, 0.0f), 2.5f);
-        g.setColour (isEnabled() ? juce::Colour (0xff54cdde) : juce::Colour (0xff54cdde).withAlpha (0.4f));
-        g.fillRoundedRectangle (lit, 1.5f);
+        // Audio Terminal: a recessed slot the whole way, the dark cap over it (red line on the master)
+        const auto slot = juce::Rectangle<float> (cx - 2.0f, top, 4.0f, juce::jmax (0.0f, bottom - top));
+        g.setColour (juce::Colour (0xff050607));
+        g.fillRoundedRectangle (slot, 2.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.drawHorizontalLine ((int) slot.getBottom(), slot.getX(), slot.getRight());
+        looks::setRedCapLine ((bool) getProperties().getWithDefault ("masterCap", false));
         looks::drawFaderCap (g, juce::Rectangle<float> (w, h).withCentre ({ cx, capY }), true, isEnabled() ? 1.0f : 0.6f);
+        looks::setRedCapLine (false);
         return;
     }
 

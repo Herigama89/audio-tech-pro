@@ -566,8 +566,8 @@ private:
         {
             host.clap_version = CLAP_VERSION;
             host.host_data = this;
-            host.name = "Audio Tech Pro";
-            host.vendor = "Audio Tech Pro";
+            host.name = "Audio Terminal";
+            host.vendor = "Audio Terminal";
             host.url = "";
             host.version = "1.0";
             host.get_extension = [] (const clap_host_t* h, const char* id) -> const void*

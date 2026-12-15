@@ -382,7 +382,8 @@ public:
     void resized() override;
 
     static constexpr int panelWidth = 252;
-    static constexpr int slateHeight = 254;   // (Slate: compact, in the master section)
+    static constexpr int slateVu = 118;       // (Audio Terminal: the compression meter's height above the knobs)
+    static constexpr int slateHeight = 254 + slateVu;   // (Slate: compact, in the master section)
 
     /** The compressor: built-in or a plugin (as the channel strips choose). */
     std::function<void (juce::Component& target)> onChoose;

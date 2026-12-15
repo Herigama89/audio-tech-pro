@@ -55,7 +55,7 @@ juce::StringArray tabs()
     return t;
 }
 
-juce::File pdf() { return folder().getChildFile ("Audio Tech Pro Manual.pdf"); }
+juce::File pdf() { return folder().getChildFile ("Audio Terminal Manual.pdf"); }
 
 std::vector<Block> parse (const juce::String& markdown)
 {

@@ -8,7 +8,7 @@ title: Troubleshooting
 macOS blocks apps that aren't from the App Store. Open **Terminal** and paste this one line, press Return, and type your password (nothing shows while you type):
 
 ```
-APP="/Applications/Audio Tech Pro.app"; sudo xattr -cr "$APP"; sudo codesign --force --deep --sign - "$APP"; open "$APP"
+APP="/Applications/Audio Terminal.app"; sudo xattr -cr "$APP"; sudo codesign --force --deep --sign - "$APP"; open "$APP"
 ```
 
 Do it once after each new version.
@@ -42,7 +42,7 @@ Run **Plug-in Manager...** to scan again. Check the format filter in **Mix > Plu
 
 ## Nemix's recorded instruments are silent
 
-The Nemix Library is installed with the app. If it was removed, reinstall the app, or put the **Nemix Library** folder in your Music folder under *Audio Tech Pro*.
+The Nemix Library is installed with the app. If it was removed, reinstall the app, or put the **Nemix Library** folder in your Music folder under *Audio Terminal*.
 
 ## Something went wrong
 

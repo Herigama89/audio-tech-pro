@@ -1,5 +1,5 @@
 /**
-    One of Audio Tech Pro's own effects as a VST3 / Audio Unit plug-in for other hosts: the same engine and the same
+    One of Audio Terminal's own effects as a VST3 / Audio Unit plug-in for other hosts: the same engine and the same
     face as in the app. Which effect it is comes from RIFF_FX_TYPE (one plug-in target per effect: see CMakeLists.txt,
     RIFF_BUILD_PLUGINS).
 

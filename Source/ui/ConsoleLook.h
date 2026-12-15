@@ -6,7 +6,7 @@ namespace riff
 {
 
 /**
-    Draws controls in the Audio Tech Pro style: knobs with coloured caps and
+    Draws controls in the Audio Terminal style: knobs with coloured caps and
     tick marks, metal fader caps, raised keys. One instance is set as the
     default LookAndFeel for the whole app.
 

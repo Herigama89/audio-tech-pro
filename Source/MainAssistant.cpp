@@ -213,7 +213,7 @@ juce::String MainComponent::assistantManual() const
         return (introEnd > 0 ? readme.substring (0, introEnd).trim() : juce::String()) + "\n\n"
                + section ("## Using it") + "\n\n"
                + section ("### Other DAWs") + "\n\n"
-               + section ("## Audio Tech Pro features");
+               + section ("## Audio Terminal features");
     }();
     return manual;
 }

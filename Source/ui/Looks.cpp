@@ -224,6 +224,8 @@ juce::StringArray meterNames()
 namespace
 {
     /** Slate's fader cap: two-tone slate, rounded, a hairline edge, a teal line just above its middle. */
+    bool slateCapRed = false;
+
     void drawSlateCap (juce::Graphics& g, juce::Rectangle<float> r, bool vertical, float opacity)
     {
         juce::Graphics::ScopedSaveState state (g);
@@ -234,35 +236,43 @@ namespace
             g.addTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::halfPi, r.getCentreX(), r.getCentreY()));
             r = juce::Rectangle<float> (r.getHeight(), r.getWidth()).withCentre (r.getCentre());
         }
-        const auto radius = juce::jmin (4.0f, r.getWidth() * 0.2f);
+        // Audio Terminal: a dark ridged cap with a white line across it (red on the master), casting a long soft shadow
+        const auto radius = juce::jmin (3.0f, r.getWidth() * 0.12f);
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillRoundedRectangle (r.translated (4.0f, 14.0f).expanded (3.0f), radius + 3.0f);
         g.setColour (juce::Colours::black.withAlpha (0.55f));
-        g.fillRoundedRectangle (r.translated (0.0f, 2.0f), radius);
-        juce::ColourGradient body (juce::Colour (0xff3a4850), 0.0f, r.getY(), juce::Colour (0xff1e2830), 0.0f, r.getBottom(), false);
-        body.addColour (0.10, juce::Colour (0xff2c3940));
-        body.addColour (0.40, juce::Colour (0xff28353c));
-        body.addColour (0.52, juce::Colour (0xff253239));
-        body.addColour (0.70, juce::Colour (0xff2a383f));
-        body.addColour (0.88, juce::Colour (0xff2f3e46));
-        body.addColour (0.94, juce::Colour (0xff384a55));
+        g.fillRoundedRectangle (r.translated (2.0f, 6.0f).expanded (1.0f), radius + 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.9f));
+        g.fillRoundedRectangle (r.translated (0.0f, 1.0f), radius);
+        juce::ColourGradient body (juce::Colour (0xff3b4148), 0.0f, r.getY(), juce::Colour (0xff3b4148), 0.0f, r.getBottom(), false);
+        body.addColour (0.40, juce::Colour (0xff23272c));
+        body.addColour (0.50, juce::Colour (0xff0e1012));
+        body.addColour (0.60, juce::Colour (0xff23272c));
         g.setGradientFill (body);
         g.fillRoundedRectangle (r, radius);
-        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.setColour (juce::Colour (0xff7a838c));
         g.drawHorizontalLine (juce::roundToInt (r.getY() + 1.0f), r.getX() + radius, r.getRight() - radius);
-        g.setColour (juce::Colour (0xff0c1218));
+        g.setColour (juce::Colours::black);
         g.drawRoundedRectangle (r.reduced (0.5f), radius, 1.0f);
-        // the teal line, glowing a little
-        const auto line = juce::Rectangle<float> (r.getX() + 1.5f, r.getY() + r.getHeight() * 0.46f, r.getWidth() - 3.0f, 2.0f);
-        g.setColour (theme::accent.withAlpha (0.35f));
-        g.fillRect (line.expanded (0.0f, 1.0f));
-        g.setColour (theme::accent);
+        const auto line = juce::Rectangle<float> (r.getX() + 2.0f, r.getCentreY() - 1.0f, r.getWidth() - 4.0f, 2.0f);
+        if (slateCapRed)
+        {
+            g.setColour (juce::Colour (0xffff3b30).withAlpha (0.45f));
+            g.fillRect (line.expanded (0.0f, 1.5f));
+            g.setColour (juce::Colour (0xffff3b30));
+        }
+        else
+            g.setColour (juce::Colour (0xfff2f4f6));
         g.fillRect (line);
     }
 }
 
+void setRedCapLine (bool red) noexcept { slateCapRed = red; }
+
 float capWidthForHeight (float height)
 {
     if (theme::faderStyle() == 11)
-        return height * 20.0f / 44.0f;
+        return height * 30.0f / 44.0f;
     const auto cap = capFor (theme::faderStyle());
     return cap.isValid() ? height * (float) cap.getWidth() / (float) juce::jmax (1, cap.getHeight()) : height * 0.55f;
 }
@@ -273,7 +283,7 @@ bool drawFaderCap (juce::Graphics& g, juce::Rectangle<float> cap, bool vertical,
 {
     if (theme::faderStyle() == 11)
     {
-        drawSlateCap (g, vertical ? juce::Rectangle<float> (cap.getHeight() * 20.0f / 44.0f, cap.getHeight()).withCentre (cap.getCentre()) : cap,
+        drawSlateCap (g, vertical ? juce::Rectangle<float> (cap.getHeight() * 30.0f / 44.0f, cap.getHeight()).withCentre (cap.getCentre()) : cap,
                       vertical, opacity);
         return true;
     }
@@ -304,61 +314,140 @@ bool drawFaderCap (juce::Graphics& g, juce::Rectangle<float> cap, bool vertical,
 bool drawKnurledKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,
                       bool fromCentre, bool enabled, juce::Colour cap)
 {
+    // Audio Terminal's console knob: a black knurled body raised off the panel (a soft shadow), a lit rim,
+    // a coloured cap set into its top (silver unless the knob has its own), a glossy highlight, and a
+    // white pointer with a dark outline. Drawn in a 40-unit box.
+    juce::ignoreUnused (fromCentre);
     const auto size = juce::jmin (area.getWidth(), area.getHeight());
     if (size < 6.0f)
         return false;
-    const auto centre = area.getCentre();
+    const auto u = size / 40.0f;
     const auto alpha = enabled ? 1.0f : 0.45f;
     proportion = juce::jlimit (0.0f, 1.0f, proportion);
     const auto to = startAngle + proportion * (endAngle - startAngle);
-    const auto from = startAngle + (fromCentre ? 0.5f : 0.0f) * (endAngle - startAngle);
+    const auto box = juce::Rectangle<float> (size, size).withCentre (area.getCentre());
+    const auto c = juce::Point<float> (box.getX() + 19.0f * u, box.getY() + 18.6f * u);
+    const auto at = [&] (float r) { return juce::Rectangle<float> (r * 2.0f * u, r * 2.0f * u).withCentre (c); };
 
-    // the scale: dots round it, teal up to the value (from the middle for pans and gains)
-    const auto dotRadius = size * 0.47f;
-    const int dots = size > 36.0f ? 11 : 9;
-    for (int i = 0; i < dots; ++i)
+    // the scale's two ends
+    g.setColour (juce::Colour (0xffcfd5db).withAlpha (alpha));
+    for (const auto a : { startAngle, endAngle })
+        g.fillEllipse (juce::Rectangle<float> (2.0f * u, 2.0f * u).withCentre (c + juce::Point<float> (18.0f * u * std::sin (a), -18.0f * u * std::cos (a))));
+
+    // the shadow: soft, down and to the right
+    for (int i = 4; i >= 1; --i)
     {
-        const auto a = startAngle + (endAngle - startAngle) * (float) i / (float) (dots - 1);
-        const bool lit = a >= juce::jmin (from, to) - 0.01f && a <= juce::jmax (from, to) + 0.01f;
-        const auto p = juce::Point<float> (centre.x + dotRadius * std::sin (a), centre.y - dotRadius * std::cos (a));
-        const auto r = juce::jmax (0.8f, size * 0.024f);
-        g.setColour ((lit ? theme::accent : juce::Colour (0xffc9d3d8)).withAlpha ((lit ? 0.95f : 0.45f) * alpha));
-        g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (p));
+        g.setColour (juce::Colours::black.withAlpha (0.12f * alpha));
+        g.fillEllipse (at (14.0f + (float) i * 0.9f).translated (1.2f * u, 3.4f * u));
     }
 
-    // the body: a shadow, the knurled skirt (fine ridges round the edge), the cap with a soft highlight
-    const auto d = size * 0.76f;
-    const auto body = juce::Rectangle<float> (d, d).withCentre (centre);
-    g.setColour (juce::Colours::black.withAlpha (0.6f * alpha));
-    g.fillEllipse (body.translated (0.0f, d * 0.06f).expanded (d * 0.02f));
-    g.setColour (juce::Colour (0xff202326).withMultipliedAlpha (alpha));
-    g.fillEllipse (body);
-    const int ridges = juce::jlimit (24, 60, juce::roundToInt (d * 1.6f));
-    g.setColour (juce::Colour (0xff3e4246).withMultipliedAlpha (alpha));
-    for (int i = 0; i < ridges; ++i)
+    // the side (the knurled skirt below the top)
+    const auto side = at (14.0f).translated (0.0f, 1.6f * u);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2c3035), 0.0f, side.getY(), juce::Colour (0xff08090a), 0.0f, side.getBottom(), false));
+    g.setOpacity (alpha);
+    g.fillEllipse (side);
     {
-        const auto a = juce::MathConstants<float>::twoPi * (float) i / (float) ridges;
-        const auto c = std::cos (a), s = std::sin (a);
-        g.drawLine (centre.x + c * d * 0.41f, centre.y + s * d * 0.41f, centre.x + c * d * 0.5f, centre.y + s * d * 0.5f, juce::jmax (0.6f, d * 0.025f));
+        const int ridges = juce::jlimit (30, 90, juce::roundToInt (size * 1.8f));
+        g.setColour (juce::Colours::black.withAlpha (0.5f * alpha));
+        const auto sc = side.getCentre();
+        for (int i = 0; i < ridges; ++i)
+        {
+            const auto a = juce::MathConstants<float>::twoPi * (float) i / (float) ridges;
+            g.drawLine (sc.x + std::cos (a) * 12.8f * u, sc.y + std::sin (a) * 12.8f * u, sc.x + std::cos (a) * 14.0f * u, sc.y + std::sin (a) * 14.0f * u, juce::jmax (0.5f, 0.6f * u));
+        }
     }
-    g.setColour (juce::Colour (0xff07090a).withMultipliedAlpha (alpha));
-    g.drawEllipse (body, 1.0f);
-    const auto top = body.reduced (d * 0.1f);
-    const auto tint = cap.isTransparent() ? juce::Colour (0xff4a4e52) : cap;
-    juce::ColourGradient face (tint.brighter (0.15f), top.getX() + top.getWidth() * 0.35f, top.getY() + top.getHeight() * 0.25f,
-                               tint.darker (0.85f), top.getRight(), top.getBottom(), true);
-    g.setGradientFill (face);
+
+    // the top, lit from the top left, with a rim light above and dark below
+    const auto top = at (13.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4b5157), top.getX() + top.getWidth() * 0.38f, top.getY() + top.getHeight() * 0.28f,
+                                             juce::Colour (0xff16181b), top.getRight(), top.getBottom(), true));
     g.setOpacity (alpha);
     g.fillEllipse (top);
-    g.setColour (juce::Colours::white.withAlpha (0.16f * alpha));
-    g.drawEllipse (top.reduced (0.5f), 0.8f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8d959d).withAlpha (alpha), 0.0f, top.getY(), juce::Colour (0xff0b0c0e).withAlpha (alpha), 0.0f, top.getBottom(), false));
+    g.drawEllipse (top.reduced (0.45f * u), 0.9f * u);
 
-    // the pointer: a white line from near the middle to the edge
-    const auto inner = d * 0.12f, outer = d * 0.46f;
-    g.setColour (juce::Colour (0xfff4f6f7).withAlpha (alpha));
-    g.drawLine (centre.x + inner * std::sin (to), centre.y - inner * std::cos (to),
-                centre.x + outer * std::sin (to), centre.y - outer * std::cos (to), juce::jmax (1.5f, d * 0.07f));
+    // the cap: silver unless the knob has its own colour; dished (dark above, light below), a bright rim
+    const auto capArea = at (7.4f);
+    const auto tint = cap.isTransparent() ? juce::Colour (0xffcfd4da) : cap;
+    g.setColour (tint.withMultipliedAlpha (alpha));
+    g.fillEllipse (capArea);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.38f * alpha), 0.0f, capArea.getY(),
+                                             juce::Colours::white.withAlpha (0.32f * alpha), 0.0f, capArea.getBottom(), false));
+    g.fillEllipse (capArea);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.7f * alpha), 0.0f, capArea.getY(),
+                                             juce::Colours::black.withAlpha (0.6f * alpha), 0.0f, capArea.getBottom(), false));
+    g.drawEllipse (capArea, 0.8f * u);
+
+    // gloss: a highlight curving along the top left, a soft shine, a spot on the cap
+    {
+        juce::Path arc;
+        arc.addCentredArc (c.x, c.y, 11.0f * u, 11.0f * u, 0.0f, -1.95f, 0.55f, true);
+        g.setColour (juce::Colours::white.withAlpha (0.32f * alpha));
+        g.strokePath (arc, juce::PathStrokeType (1.6f * u, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (juce::Colours::white.withAlpha (0.16f * alpha));
+        g.fillEllipse (juce::Rectangle<float> (11.6f * u, 4.6f * u).withCentre ({ box.getX() + 16.4f * u, box.getY() + 11.2f * u }));
+        juce::Path spot;
+        spot.addEllipse (juce::Rectangle<float> (6.8f * u, 3.4f * u).withCentre ({ box.getX() + 16.9f * u, box.getY() + 15.9f * u }));
+        spot.applyTransform (juce::AffineTransform::rotation (-0.49f, box.getX() + 16.9f * u, box.getY() + 15.9f * u));
+        g.setColour (juce::Colours::white.withAlpha (0.42f * alpha));
+        g.fillPath (spot);
+    }
+
+    // the pointer: white, outlined dark, from the cap to the edge
+    const auto p0 = c + juce::Point<float> (2.6f * u * std::sin (to), -2.6f * u * std::cos (to));
+    const auto p1 = c + juce::Point<float> (12.2f * u * std::sin (to), -12.2f * u * std::cos (to));
+    g.setColour (juce::Colours::black.withAlpha (0.6f * alpha));
+    g.drawLine ({ p0, p1 }, 2.6f * u);
+    g.setColour (juce::Colour (0xfff4f6f8).withAlpha (alpha));
+    g.drawLine ({ p0, p1 }, 1.5f * u);
     return true;
+}
+
+void drawMetalPanel (juce::Graphics& g, juce::Rectangle<float> area, float corner)
+{
+    g.setColour (juce::Colours::black.withAlpha (0.45f));
+    g.fillRoundedRectangle (area.translated (0.0f, 3.0f).expanded (0.5f), corner + 1.0f);
+    juce::ColourGradient metal (juce::Colour (0xff48515a), area.getX(), 0.0f, juce::Colour (0xff48515a), area.getRight(), 0.0f, false);
+    metal.addColour (0.12, juce::Colour (0xff5d6872));
+    metal.addColour (0.88, juce::Colour (0xff5a646e));
+    g.setGradientFill (metal);
+    g.fillRoundedRectangle (area, corner);
+    // fine brushing
+    {
+        juce::Graphics::ScopedSaveState state (g);
+        juce::Path clip;
+        clip.addRoundedRectangle (area, corner);
+        g.reduceClipRegion (clip);
+        juce::Random rnd (7);
+        for (float y = area.getY(); y < area.getBottom(); y += 2.0f)
+        {
+            g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (0.018f + 0.02f * rnd.nextFloat()));
+            g.fillRect (area.getX(), y, area.getWidth(), 1.0f);
+        }
+    }
+    g.setColour (juce::Colour (0xff111111));
+    g.drawRoundedRectangle (area.reduced (0.5f), corner, 1.0f);
+    g.setColour (juce::Colour (0xff7c8792));
+    g.drawLine (area.getX() + corner, area.getY() + 1.5f, area.getRight() - corner, area.getY() + 1.5f, 1.0f);
+}
+
+void drawGlossySlot (juce::Graphics& g, juce::Rectangle<float> area, float corner, juce::Colour base)
+{
+    g.setColour (base);
+    g.fillRoundedRectangle (area, corner);
+    {
+        juce::Graphics::ScopedSaveState state (g);
+        g.reduceClipRegion (area.withHeight (area.getHeight() * 0.5f).toNearestInt());
+        juce::ColourGradient shine (juce::Colours::white.withAlpha (0.16f), 0.0f, area.getY(), juce::Colours::white.withAlpha (0.04f), 0.0f, area.getCentreY(), false);
+        g.setGradientFill (shine);
+        g.fillRoundedRectangle (area, corner);
+    }
+    g.setColour (juce::Colours::white.withAlpha (0.18f));
+    g.drawLine (area.getX() + corner, area.getY() + 1.0f, area.getRight() - corner, area.getY() + 1.0f, 1.0f);
+    g.setColour (juce::Colours::black);
+    g.drawRoundedRectangle (area.reduced (0.5f), corner, 1.0f);
+    g.setColour (juce::Colours::white.withAlpha (0.1f));
+    g.drawLine (area.getX() + corner, area.getBottom() + 0.5f, area.getRight() - corner, area.getBottom() + 0.5f, 1.0f);
 }
 
 bool drawKnob (juce::Graphics& g, juce::Rectangle<float> area, float proportion, float startAngle, float endAngle,

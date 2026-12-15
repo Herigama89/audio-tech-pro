@@ -24,7 +24,7 @@ namespace
 class RenderThreads::Worker final : public juce::Thread
 {
 public:
-    Worker (RenderThreads& o, int i) : juce::Thread ("Audio Tech Pro render " + juce::String (i)), owner (o), index (i) {}
+    Worker (RenderThreads& o, int i) : juce::Thread ("Audio Terminal render " + juce::String (i)), owner (o), index (i) {}
 
     void wake() noexcept
     {

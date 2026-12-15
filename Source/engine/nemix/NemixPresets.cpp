@@ -638,7 +638,7 @@ const juce::StringArray& presetGenres()
 
 juce::File userPresetFolder()
 {
-    return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Audio Tech Pro").getChildFile ("Nemix Presets");
+    return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Audio Terminal").getChildFile ("Nemix Presets");
 }
 
 std::vector<Preset> userPresets()

@@ -8,7 +8,7 @@ namespace riff
 class AudioEngine::AheadThread final : public juce::Thread
 {
 public:
-    explicit AheadThread (AudioEngine& e) : juce::Thread ("Audio Tech Pro render ahead"), engine (e) {}
+    explicit AheadThread (AudioEngine& e) : juce::Thread ("Audio Terminal render ahead"), engine (e) {}
     ~AheadThread() override
     {
         signalThreadShouldExit();

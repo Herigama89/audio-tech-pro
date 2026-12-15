@@ -1,6 +1,6 @@
-; The Windows installer for Audio Tech Pro (Inno Setup 6): makes "Audio Tech Pro <version> Setup.exe".
+; The Windows installer for Audio Terminal (Inno Setup 6): makes "Audio Terminal <version> Setup.exe".
 ; Installs the app into Program Files with a Start menu shortcut (and a desktop one if you like),
-; and adds Audio Tech Pro to Settings > Apps, where it can be uninstalled.
+; and adds Audio Terminal to Settings > Apps, where it can be uninstalled.
 ;
 ;   iscc /DAppVersion=0.73.0 /DBuildDir=..\..\build-windows\AudioTechPro_artefacts\Release installer\windows\AudioTechPro.iss
 ; (scripts\make-windows-installer.bat does this after building)
@@ -16,16 +16,16 @@
 #endif
 
 [Setup]
-AppId={{6A1F3C52-8E0B-4D7A-9B21-3C5D7E9F1A20}
-AppName=Audio Tech Pro
+AppId={{B4E2D917-5C3A-4F68-A1D0-7E92C4B58F31}
+AppName=Audio Terminal
 AppVersion={#AppVersion}
-AppPublisher=Audio Tech Pro
-DefaultDirName={autopf}\Audio Tech Pro
-DefaultGroupName=Audio Tech Pro
+AppPublisher=Audio Terminal
+DefaultDirName={autopf}\Audio Terminal
+DefaultGroupName=Audio Terminal
 DisableProgramGroupPage=yes
-UninstallDisplayIcon={app}\Audio Tech Pro.exe
+UninstallDisplayIcon={app}\Audio Terminal.exe
 OutputDir={#OutputDir}
-OutputBaseFilename=Audio Tech Pro {#AppVersion} Setup
+OutputBaseFilename=Audio Terminal {#AppVersion} Setup
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -38,20 +38,20 @@ CloseApplications=yes
 Name: "desktopicon"; Description: "Make a desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
-Source: "{#BuildDir}\Audio Tech Pro.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BuildDir}\Audio Terminal.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#BuildDir}\Nemix Library\*"; DestDir: "{app}\Nemix Library"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#BuildDir}\Manual\*"; DestDir: "{app}\Manual"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Audio Tech Pro"; Filename: "{app}\Audio Tech Pro.exe"
-Name: "{group}\Uninstall Audio Tech Pro"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Audio Tech Pro"; Filename: "{app}\Audio Tech Pro.exe"; Tasks: desktopicon
+Name: "{group}\Audio Terminal"; Filename: "{app}\Audio Terminal.exe"
+Name: "{group}\Uninstall Audio Terminal"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Audio Terminal"; Filename: "{app}\Audio Terminal.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Audio Tech Pro.exe"; Description: "Open Audio Tech Pro now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Audio Terminal.exe"; Description: "Open Audio Terminal now"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Its settings, autosaves and themes (your projects and recordings in Music are kept)
-Type: filesandordirs; Name: "{userappdata}\Audio Tech Pro"
-Type: files; Name: "{userappdata}\Audio Tech Pro.settings"
+Type: filesandordirs; Name: "{userappdata}\Audio Terminal"
+Type: files; Name: "{userappdata}\Audio Terminal.settings"

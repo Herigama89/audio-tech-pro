@@ -183,7 +183,7 @@ juce::File InterfaceControl::sessionCache() const
 {
     if (cacheFile != juce::File())
         return cacheFile;
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Audio Tech Pro").getChildFile ("interface-session.json");
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Audio Terminal").getChildFile ("interface-session.json");
 }
 
 bool InterfaceControl::tryConnect (int tryPort, juce::uint8 session, int timeoutMs)
@@ -197,10 +197,10 @@ bool InterfaceControl::tryConnect (int tryPort, juce::uint8 session, int timeout
     { juce::MemoryOutputStream o (udp, false); o.writeShort ((short) 47809); }
     auto* subscribe = new juce::DynamicObject();
     subscribe->setProperty ("id", "Subscribe");
-    subscribe->setProperty ("clientName", "Audio Tech Pro");
+    subscribe->setProperty ("clientName", "Audio Terminal");
     subscribe->setProperty ("clientInternalName", "ucapp");
     subscribe->setProperty ("clientType", "Mac");
-    subscribe->setProperty ("clientDescription", "Audio Tech Pro");
+    subscribe->setProperty ("clientDescription", "Audio Terminal");
     subscribe->setProperty ("clientIdentifier", "AudioTechPro");
     subscribe->setProperty ("clientOptions", "");
     subscribe->setProperty ("clientEncoding", 23117);

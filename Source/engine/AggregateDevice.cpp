@@ -206,7 +206,7 @@ juce::String create (const Setup& setup)
     auto* desc = (CFMutableDictionaryRef) description.ref;
     CFDictionarySetValue (desc, CFSTR (kAudioAggregateDeviceNameKey), name.ref);
     CFDictionarySetValue (desc, CFSTR (kAudioAggregateDeviceUIDKey), uid.ref);
-    CFDictionarySetValue (desc, CFSTR (kAudioAggregateDeviceIsPrivateKey), yes.ref);   // only Audio Tech Pro sees it
+    CFDictionarySetValue (desc, CFSTR (kAudioAggregateDeviceIsPrivateKey), yes.ref);   // only Audio Terminal sees it
 
     CF subDevices (CFArrayCreateMutable (kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks));
     const auto ordered = setup.orderedUids();

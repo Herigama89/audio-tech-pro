@@ -16,7 +16,7 @@ class ScreenRecorder
 public:
     struct Options
     {
-        bool wholeScreen = false;      // false: only Audio Tech Pro's windows
+        bool wholeScreen = false;      // false: only Audio Terminal's windows
         int maxHeight = 2160;          // output height limit in pixels (0: the display's own)
         int frameRate = 60;
         juce::File file;               // .mp4

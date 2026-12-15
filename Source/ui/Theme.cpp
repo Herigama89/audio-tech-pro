@@ -281,26 +281,27 @@ namespace
     /** Slate: slate-blue panels, teal highlights, amber solo and cyan mute, light text. */
     juce::Colour slateValue (const juce::Colour* c, juce::Colour fallback)
     {
+        // Audio Terminal's console: brushed blue-grey metal strips, near-black ground, amber displays
         using namespace juce;
         static const SkinTable values {
-            { &background, Colour (0xff18232b) }, { &toolbar, Colour (0xff22303a) }, { &toolbarDark, Colour (0xff1c2830) },
-            { &panel, Colour (0xff1f2c35) }, { &laneA, Colour (0xff1a262e) }, { &laneB, Colour (0xff1d2a33) },
-            { &outline, Colour (0xff33454f) }, { &gridBar, Colour (0xff3b4d57) }, { &gridBeat, Colour (0xff24323b) },
-            { &text, Colour (0xffdfe8ec) }, { &dimText, Colour (0xff8fa2ad) }, { &accent, Colour (0xff3fd3d6) },
-            { &selection, Colour (0xff1f4a52) }, { &meterGreen, Colour (0xff2fc25a) }, { &meterAmber, Colour (0xfff2c23a) },
-            { &meterRed, Colour (0xffff3b30) },
-            { &cream, Colour (0xff273743) }, { &creamShade, Colour (0xff222f39) }, { &creamDeep, Colour (0xff151f25) },
-            { &ink, Colour (0xffdfe8ec) }, { &inkDim, Colour (0xff8fa2ad) }, { &gold, Colour (0xff3fd3d6) }, { &goldDark, Colour (0xff2a9ea1) },
-            { &ruler, Colour (0xff1d2a33) }, { &rulerDark, Colour (0xff18232b) },
-            { &console, Colour (0xff1a252d) }, { &consoleShade, Colour (0xff16212a) }, { &consoleDark, Colour (0xff0f171c) },
-            { &slotDark, Colour (0xff151f25) }, { &stripFace, Colour (0xff253540) }, { &stripFaceLow, Colour (0xff222f39) },
-            { &stripEdge, Colour (0xff111924) }, { &stripInk, Colour (0xffdfe8ec) }, { &stripInkDim, Colour (0xff8fa2ad) },
-            { &stripSlot, Colour (0xff151f25) }, { &stripSlotOn, Colour (0xff2b4250) }, { &knobArc, Colour (0xff3fd3d6) },
-            { &lcd, Colour (0xff121b20) }, { &lcdText, Colour (0xffeef4f6) }, { &lcdDim, Colour (0xff8fa2ad) },
-            { &knobCream, Colour (0xffe8f0f3) }, { &knobBlue, Colour (0xff3fd3d6) }, { &knobRed, Colour (0xffe0524a) },
-            { &knobBlack, Colour (0xff3fd3d6) }, { &neon, Colour (0xff3fd3d6) },
-            { &mute, Colour (0xff38d5df) }, { &solo, Colour (0xfff2ae2e) }, { &danger, Colour (0xffff453a) },
-            { &waveform, Colour (0xff0d161b) }, { &locators, Colour (0xfff2ae2e) }, { &markers, Colour (0xff3a4a54) },
+            { &background, Colour (0xff15171a) }, { &toolbar, Colour (0xff56616b) }, { &toolbarDark, Colour (0xff4a545d) },
+            { &panel, Colour (0xff1b1e22) }, { &laneA, Colour (0xff121417) }, { &laneB, Colour (0xff14161a) },
+            { &outline, Colour (0xff0b0c0e) }, { &gridBar, Colour (0xff3a4048) }, { &gridBeat, Colour (0xff1e2227) },
+            { &text, Colour (0xffeef1f4) }, { &dimText, Colour (0xff9aa3ad) }, { &accent, Colour (0xffffd166) },
+            { &selection, Colour (0xff3a4652) }, { &meterGreen, Colour (0xff3ee06b) }, { &meterAmber, Colour (0xffffc93d) },
+            { &meterRed, Colour (0xffff4545) },
+            { &cream, Colour (0xff4e5862) }, { &creamShade, Colour (0xff434c55) }, { &creamDeep, Colour (0xff23272c) },
+            { &ink, Colour (0xffeef1f4) }, { &inkDim, Colour (0xffc7ced5) }, { &gold, Colour (0xffffd166) }, { &goldDark, Colour (0xffe6be2c) },
+            { &ruler, Colour (0xff25292e) }, { &rulerDark, Colour (0xff1d2025) },
+            { &console, Colour (0xff15171a) }, { &consoleShade, Colour (0xff121417) }, { &consoleDark, Colour (0xff0b0c0e) },
+            { &slotDark, Colour (0xff0b0d0f) }, { &stripFace, Colour (0xff5a646e) }, { &stripFaceLow, Colour (0xff4e5862) },
+            { &stripEdge, Colour (0xff111111) }, { &stripInk, Colour (0xffeef1f4) }, { &stripInkDim, Colour (0xffc7ced5) },
+            { &stripSlot, Colour (0xff0b0d0f) }, { &stripSlotOn, Colour (0xff1e2a30) }, { &knobArc, Colour (0xffffd166) },
+            { &lcd, Colour (0xff0d0f11) }, { &lcdText, Colour (0xffffd166) }, { &lcdDim, Colour (0xff8a7a4a) },
+            { &knobCream, Colour (0xffcfd4da) }, { &knobBlue, Colour (0xff6f8fc9) }, { &knobRed, Colour (0xffe8835c) },
+            { &knobBlack, Colour (0xff1c1f23) }, { &neon, Colour (0xffffd166) },
+            { &mute, Colour (0xffff7a5c) }, { &solo, Colour (0xffffe37a) }, { &danger, Colour (0xffff453a) },
+            { &waveform, Colour (0xff0e1012) }, { &locators, Colour (0xffffd166) }, { &markers, Colour (0xff3a4048) },
         };
         return fromTable (values, c, fallback);
     }
@@ -715,7 +716,7 @@ Settings slateSettings()
     s.faderStyle = 11;      // (the teal-lit slate cap)
     s.knobStyle = 9;        // (black knurled knobs)
     s.meterStyle = 1;
-    s.levelMeters = 1;      // (slim smooth meters)
+    s.levelMeters = 0;      // (LED segments)
     s.stripVu = false;      // (the gain reduction beside the fader instead)
     s.trackColouring = 0;
     s.gridStyle = 0;
@@ -840,7 +841,7 @@ Settings Settings::fromString (const juce::String& text)
     Settings s;
     const auto v = juce::StringArray::fromTokens (text, ";", "");
     if (v.size() < 9)
-        return s;
+        return slateSettings();   // (Audio Terminal: the console look from the start)
     s.skin = (Skin) juce::jlimit (0, (int) Skin::slate, v[0].getIntValue());
     s.hue = juce::jlimit (-180.0f, 180.0f, v[1].getFloatValue());
     s.saturation = juce::jlimit (0.0f, 2.0f, v[2].getFloatValue());

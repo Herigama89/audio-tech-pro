@@ -650,6 +650,7 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
     addAndMakeVisible (meter);
     addAndMakeVisible (grColumn);
     addChildComponent (eqThumb);   // (Slate)
+    fader.getProperties().set ("masterCap", isMaster());   // (Audio Terminal: the master's cap has a red line)
     meter.usePhotoLeds (isMaster());   // the master's meter: the photo's blue LEDs (Studio White)
     meter.useNativeLayers (true);       // (its lit bars: layers the graphics card moves, on a Mac)
 
@@ -1957,6 +1958,13 @@ void ChannelStrip::paintFace (juce::Graphics& g)
     // The strip, from the picture: its top (knob scales, keys, Dynamics), then its plain face below.
     if (theme::imageSkin())
         skin::tileDown (g, skin::stripFace(), bounds.toFloat());
+    else if (theme::slateSkin())
+    {
+        // Audio Terminal's console: a brushed-metal strip (lighter in the middle, darker at its edges), lit along
+        // its top, on the dark ground with a shadow under it
+        g.fillAll (theme::console);
+        looks::drawMetalPanel (g, bounds.toFloat().reduced (1.5f, 2.0f), 5.0f);
+    }
     else if (theme::glassSkin())
     {
         // Liquid Glass: a rounded glass card on the mixer's dark (or frosted) ground, lit along its top edge
@@ -2054,9 +2062,9 @@ void ChannelStrip::paintFace (juce::Graphics& g)
             {
                 const auto row = juce::Rectangle<int> (5, y, getWidth() - 10, slateHeading);
                 const auto textWidth = juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), heading) + 3;
-                g.setColour (juce::Colour (0xff7f939e));
+                g.setColour (juce::Colour (0xffe9edf1));
                 g.drawText (heading, row, juce::Justification::centredLeft, false);
-                g.setColour (juce::Colour (0xff33454f));
+                g.setColour (juce::Colours::black.withAlpha (0.35f));
                 g.fillRect (row.getX() + textWidth, row.getCentreY(), row.getWidth() - textWidth, 1);
             }
         }
@@ -3090,8 +3098,6 @@ MasterBusCompressorPanel::MasterBusCompressorPanel (juce::UndoManager& um, Audio
     };
     addAndMakeVisible (colorButton);
 
-    threshold.getProperties().set ("capTint", (juce::int64) 0xffc8452f);   // (Slate's knurled knobs: red and green caps)
-    makeup.getProperties().set ("capTint", (juce::int64) 0xff5e8a66);
     threshold.setDoubleClickReturnValue (true, -10.0);
     makeup.setDoubleClickReturnValue (true, 0.0);
     mix.setDoubleClickReturnValue (true, 1.0);
@@ -3211,13 +3217,13 @@ void MasterBusCompressorPanel::updateMeter()
 juce::Rectangle<int> MasterBusCompressorPanel::grReadout() const
 {
     if (theme::slateSkin())
-        return { 0, 178, getWidth(), 18 };
+        return { 0, 178 + slateVu, getWidth(), 18 };
     return juce::Rectangle<int> (vu.getX() + 4, vu.getBottom() + 8, vu.getWidth() - 8, 18);
 }
 
 juce::Rectangle<int> MasterBusCompressorPanel::grBar() const
 {
-    return { getWidth() - 18, 14, 9, 152 };
+    return { getWidth() - 18, 14 + (theme::slateSkin() ? slateVu : 0), 9, 152 };
 }
 
 void MasterBusCompressorPanel::layoutSlate()
@@ -3233,11 +3239,11 @@ void MasterBusCompressorPanel::layoutSlate()
         for (int i = 0; i < 3; ++i)
         {
             const auto cx = 4 + knobsWidth * (2 * i + 1) / 6;
-            trio[(size_t) i]->setBounds (cx - knob / 2, 22 + row * 80, knob, knob);
+            trio[(size_t) i]->setBounds (cx - knob / 2, slateVu + 22 + row * 80, knob, knob);
         }
         ++row;
     }
-    auto area = juce::Rectangle<int> (0, 202, w, getHeight() - 202);
+    auto area = juce::Rectangle<int> (0, slateVu + 202, w, getHeight() - 202 - slateVu);
     {
         auto line = area.removeFromTop (22);
         openButton.setBounds (line.removeFromRight (openButton.isVisible() ? 48 : 0));
@@ -3258,11 +3264,8 @@ void MasterBusCompressorPanel::layoutSlate()
 void MasterBusCompressorPanel::paintSlate (juce::Graphics& g)
 {
     // The knobs' box, screws in its corners
-    const auto box = juce::Rectangle<float> (0.0f, 0.0f, (float) getWidth(), 172.0f);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff24323c), 0.0f, 0.0f, juce::Colour (0xff1d2a33), 0.0f, box.getBottom(), false));
-    g.fillRoundedRectangle (box, 4.0f);
-    g.setColour (theme::outline);
-    g.drawRoundedRectangle (box.reduced (0.5f), 4.0f, 1.0f);
+    const auto box = juce::Rectangle<float> (0.0f, (float) slateVu, (float) getWidth(), 172.0f);
+    looks::drawMetalPanel (g, box.reduced (1.0f, 0.0f), 4.0f);
     for (auto corner : { box.getTopLeft() + juce::Point<float> (7.0f, 7.0f), box.getTopRight() + juce::Point<float> (-7.0f, 7.0f),
                          box.getBottomLeft() + juce::Point<float> (7.0f, -7.0f), box.getBottomRight() + juce::Point<float> (-7.0f, -7.0f) })
     {
@@ -3287,7 +3290,7 @@ void MasterBusCompressorPanel::paintSlate (juce::Graphics& g)
     }
     g.setColour (theme::dimText);
     g.setFont (juce::FontOptions (9.0f));
-    g.drawText ("GR", grBar().withY (2).withHeight (12).expanded (4, 0), juce::Justification::centred, false);
+    g.drawText ("GR", grBar().withY (slateVu + 2).withHeight (12).expanded (4, 0), juce::Justification::centred, false);
 }
 
 void MasterBusCompressorPanel::paintOverChildren (juce::Graphics& g)
@@ -3442,9 +3445,11 @@ void MasterBusCompressorPanel::paint (juce::Graphics& g)
 
 void MasterBusCompressorPanel::resized()
 {
-    vu.setVisible (! theme::slateSkin());
+    vu.setVisible (true);
     if (theme::slateSkin())
     {
+        // (Audio Terminal: the black compression meter on top)
+        vu.setBounds (getLocalBounds().withHeight (slateVu - 6).reduced (4, 0).withTrimmedTop (2));
         layoutSlate();
         return;
     }

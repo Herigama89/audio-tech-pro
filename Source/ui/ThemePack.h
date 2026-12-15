@@ -5,7 +5,7 @@
 /**
     REAPER themes (.ReaperThemeZip / .ReaperTheme) as skins: Themes > Load REAPER Theme...
 
-    A theme is copied into the app's own folder (Application Support / Audio Tech Pro /
+    A theme is copied into the app's own folder (Application Support / Audio Terminal /
     Themes) and read from there: its colours (the .ReaperTheme file) and its pictures
     (transport buttons, fader caps, knobs, mute / solo / record buttons, insert slots...),
     the double-size ones (its "200" folder) when it has them, for Retina screens.

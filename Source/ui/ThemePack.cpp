@@ -28,7 +28,7 @@ namespace
     juce::File themesFolder()
     {
         return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                   .getChildFile ("Audio Tech Pro").getChildFile ("Themes");
+                   .getChildFile ("Audio Terminal").getChildFile ("Themes");
     }
 
     bool ignored (const juce::File& f) { return f.getFullPathName().contains ("__MACOSX"); }

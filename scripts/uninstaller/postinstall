@@ -1,28 +1,27 @@
 #!/bin/sh
-# Audio Tech Pro uninstaller: runs (as the administrator) when "Uninstall Audio Tech Pro.pkg" is opened.
+# Audio Terminal uninstaller: runs (as the administrator) when "Uninstall Audio Terminal.pkg" is opened.
 # Removes the app, its settings, autosaves and themes. Your music is kept: projects, recordings,
-# patches and templates (Music > Audio Tech Pro) and screen recordings (Movies > Audio Tech Pro).
+# patches and templates (Music > Audio Terminal) and screen recordings (Movies > Audio Terminal).
 
 # Quit the app if it's open
-pkill -x "Audio Tech Pro" 2>/dev/null
+pkill -x "Audio Terminal" 2>/dev/null
 sleep 1
 
 # The app
-rm -rf "/Applications/Audio Tech Pro.app"
+rm -rf "/Applications/Audio Terminal.app"
 
 # Settings, autosaves and themes, for every user on this Mac
 for home in /Users/*; do
     [ -d "$home/Library" ] || continue
-    rm -f  "$home/Library/Application Support/Audio Tech Pro.settings" \
-           "$home/Library/Application Support/Riff.settings"
-    rm -rf "$home/Library/Application Support/Audio Tech Pro" \
-           "$home/Library/Audio Tech Pro" \
-           "$home/Library/Caches/com.audiotechpro.app" \
-           "$home/Library/Saved Application State/com.audiotechpro.app.savedState"
-    rm -f  "$home/Library/Preferences/com.audiotechpro.app.plist"
+    rm -f  "$home/Library/Application Support/Audio Terminal.settings"
+    rm -rf "$home/Library/Application Support/Audio Terminal" \
+           "$home/Library/Audio Terminal" \
+           "$home/Library/Caches/com.audioterminal.app" \
+           "$home/Library/Saved Application State/com.audioterminal.app.savedState"
+    rm -f  "$home/Library/Preferences/com.audioterminal.app.plist"
 done
 
 # macOS's record that it was installed (and this uninstaller's own)
-pkgutil --forget com.audiotechpro.app.pkg >/dev/null 2>&1
-pkgutil --forget com.audiotechpro.uninstall.pkg >/dev/null 2>&1
+pkgutil --forget com.audioterminal.app.pkg >/dev/null 2>&1
+pkgutil --forget com.audioterminal.uninstall.pkg >/dev/null 2>&1
 exit 0

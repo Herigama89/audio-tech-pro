@@ -1914,7 +1914,7 @@ void MainComponent::offerRecovery()
     const auto newest = leftovers.getFirst();
     messageBox = juce::AlertWindow::showScopedAsync (
         juce::MessageBoxOptions::makeOptionsYesNoCancel (juce::MessageBoxIconType::QuestionIcon, "Recover your last session?",
-            "Audio Tech Pro closed before \"" + newest.getFileNameWithoutExtension().upToLastOccurrenceOf (" ", false, false)
+            "Audio Terminal closed before \"" + newest.getFileNameWithoutExtension().upToLastOccurrenceOf (" ", false, false)
                 + "\" was saved. Its autosave is from " + newest.getLastModificationTime().formatted ("%H:%M on %d %b") + ".",
             "Recover", "Delete It", "Later", this),
         [this, leftovers] (int result)
