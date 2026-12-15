@@ -2744,6 +2744,8 @@ void MainComponent::timerCallback()
         automation.transportChanged (engine.isPlaying());
         automation.tick();
         headers.followAutomation (engine.getPlayheadSeconds());
+        if (theme::slateSkin())
+            headers.pushLevels ([this] (const juce::String& id) { return engine.takeTrackLevelForConsole (player.slotOf (id)); });
     }
 
     handleIncomingMidi();

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "LevelMeter.h"
+
 #include <JuceHeader.h>
 #include "TimelineState.h"
 #include "StripParts.h"
@@ -110,6 +112,9 @@ private:
     juce::String automationParamName (const juce::ValueTree& project, const juce::String& param);
 
     juce::ValueTree track;
+public:
+    LevelMeter meter { "" };   // (Audio Terminal: an LED meter at the right of the header)
+private:
     juce::UndoManager& undoManager;
     TimelineState& timeline;
 
@@ -163,6 +168,16 @@ public:
 
     /** Volume and pan show what the automation is doing at `time`. */
     void followAutomation (double time)  { for (auto* h : headers) h->followAutomation (time); }
+    /** Audio Terminal: each header's LED meter, fed a frame's level by `levelOf` (track id -> left, right). */
+    void pushLevels (const std::function<std::pair<float, float> (const juce::String&)>& levelOf)
+    {
+        for (auto* h : headers)
+            if (h->meter.isVisible())
+            {
+                const auto [l, r] = levelOf (h->getTrack()[ids::id].toString());
+                h->meter.push (l, r);
+            }
+    }
 
 private:
     void valueTreeChildAdded (juce::ValueTree& parent, juce::ValueTree&) override        { if (parent == project) rebuild(); }

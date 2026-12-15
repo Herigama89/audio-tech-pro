@@ -819,7 +819,18 @@ void PianoRoll::paint (juce::Graphics& g)
             const auto vel = (float) (int) note[ids::velocity] / 127.0f;
             const bool muted = notetools::isMuted (note);
             const auto fill = muted ? theme::dimText.withAlpha (0.35f) : colour.withMultipliedBrightness (0.55f + 0.6f * vel);
-            if (theme::glassSkin() && ! muted)
+            if (theme::slateSkin() && ! muted)
+            {
+                // Audio Terminal: a raised note in the track's colour (lighter on top), a dark edge and a shadow
+                g.setColour (juce::Colours::black.withAlpha (0.55f));
+                g.fillRoundedRectangle (r.translated (0.0f, 2.0f), 2.0f);
+                g.setGradientFill (juce::ColourGradient (colour.brighter (0.55f), r.getX(), r.getY(), colour.withMultipliedBrightness (0.7f + 0.4f * vel),
+                                                         r.getX(), r.getBottom(), false));
+                g.fillRoundedRectangle (r, 2.0f);
+                g.setColour (colour.darker (0.75f));
+                g.drawRoundedRectangle (r.reduced (0.5f), 2.0f, 1.0f);
+            }
+            else if (theme::glassSkin() && ! muted)
             {
                 // Liquid Glass: a glowing glass note, lit along its top edge
                 const auto corner = juce::jmin (4.0f, r.getHeight() * 0.4f);

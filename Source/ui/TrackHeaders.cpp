@@ -520,13 +520,25 @@ void TrackHeader::resized()
         if (volumeSlider.getSliderStyle() != juce::Slider::RotaryVerticalDrag)
             volumeSlider.setSliderStyle (juce::Slider::RotaryVerticalDrag);
         auto inner = getLocalBounds().withTrimmedLeft (14).withTrimmedRight (6).withTrimmedBottom (resizeEdge).withTrimmedTop (7);
+        if (meter.getParentComponent() == nullptr)
+        {
+            meter.setInterceptsMouseClicks (false, false);
+            addChildComponent (meter);
+        }
+        const bool metered = ! model::isVcaTrack (track) && getHeight() >= 40;
+        meter.setVisible (metered);
+        if (metered)
+        {
+            meter.setBounds (inner.removeFromRight (18).withTrimmedBottom (4));
+            inner.removeFromRight (4);
+        }
         if (roomy)
         {
-            auto knobs = inner.removeFromRight (82);
-            const auto size = juce::jmin (38, knobs.getHeight() - 12);
-            panKnob.setBounds (knobs.removeFromRight (40).withSizeKeepingCentre (size, size).withY (knobs.getY() + 2));
-            volumeSlider.setBounds (knobs.removeFromRight (40).withSizeKeepingCentre (size, size).withY (knobs.getY() + 2));
-            inner.removeFromRight (4);
+            auto knobs = inner.removeFromRight (72);
+            const auto size = juce::jmin (34, knobs.getHeight() - 12);
+            panKnob.setBounds (knobs.removeFromRight (36).withSizeKeepingCentre (size, size).withY (knobs.getY() + 2));
+            volumeSlider.setBounds (knobs.removeFromRight (36).withSizeKeepingCentre (size, size).withY (knobs.getY() + 2));
+            inner.removeFromRight (2);
         }
         nameLabel.setBounds (inner.removeFromTop (20).withTrimmedLeft (22));
         inner.removeFromTop (6);
@@ -535,8 +547,8 @@ void TrackHeader::resized()
         {
             if (! b->isVisible())
                 continue;
-            b->setBounds (keys.removeFromLeft (24));
-            keys.removeFromLeft (3);
+            b->setBounds (keys.removeFromLeft (20));
+            keys.removeFromLeft (2);
         }
         return;
     }
