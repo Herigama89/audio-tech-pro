@@ -1,5 +1,6 @@
 #include "Profile.h"
 #include "TrackHeaders.h"
+#include "Looks.h"
 #include "../engine/studio/StudioInstruments.h"
 #include "Theme.h"
 #include "ConsoleLook.h"
@@ -273,10 +274,55 @@ void TrackHeader::paint (juce::Graphics& g)
     const auto ink = theme::inkOn (body, theme::stripInk);
 
     // (follows the theme when it changes)
-    if (nameLabel.findColour (juce::Label::textColourId) != ink)
+    if (! theme::slateSkin() && nameLabel.findColour (juce::Label::textColourId) != ink)
         nameLabel.setColour (juce::Label::textColourId, ink);
     const bool glass = theme::glassSkin();
     const auto number = juce::Rectangle<int> (0, 0, numberWidth, getHeight());
+    if (theme::slateSkin())
+    {
+        // Audio Terminal: a brushed-metal header (lighter when selected), the track's colour as a glowing tab on the
+        // left, the number and name in a dark glossy display, VOL and PAN under their knobs
+        if (volumeSlider.getSliderStyle() != juce::Slider::RotaryVerticalDrag)
+        {
+            // (the look was switched on after this header was laid out)
+            juce::Component::SafePointer<TrackHeader> self (this);
+            juce::MessageManager::callAsync ([self] { if (self != nullptr) { self->resized(); self->repaint(); } });
+        }
+        juce::ColourGradient metal (juce::Colour (0xff4e5862), 0.0f, 0.0f, juce::Colour (0xff48515a), (float) getWidth(), 0.0f, false);
+        metal.addColour (0.12, juce::Colour (0xff5d6872));
+        metal.addColour (0.88, juce::Colour (0xff5a646e));
+        if (selected)
+        {
+            metal = juce::ColourGradient (juce::Colour (0xff5a6874), 0.0f, 0.0f, juce::Colour (0xff545f69), (float) getWidth(), 0.0f, false);
+            metal.addColour (0.12, juce::Colour (0xff6b7884));
+            metal.addColour (0.88, juce::Colour (0xff66737e));
+        }
+        g.setGradientFill (metal);
+        g.fillAll();
+        g.setColour (juce::Colour (0xff7c8792));
+        g.fillRect (0, 0, getWidth(), 1);
+        const auto colour = model::trackColour (track);
+        g.setColour (colour.withAlpha (0.35f));
+        g.fillRect (0, 0, 9, getHeight());
+        g.setColour (colour);
+        g.fillRect (0, 0, 5, getHeight());
+        const auto display = nameLabel.getBounds().expanded (2, 1).withLeft (12).toFloat();
+        looks::drawGlossySlot (g, display, 3.0f, juce::Colour (0xff0d0f11));
+        g.setColour (juce::Colour (0xff6c7680));
+        g.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 9.5f, juce::Font::plain));
+        g.drawText (juce::String (track.getParent().indexOf (track) + 1).paddedLeft ('0', 2), display.withWidth (24.0f).translated (3.0f, 0.0f),
+                    juce::Justification::centredLeft, false);
+        if (nameLabel.findColour (juce::Label::textColourId) != colour)
+            nameLabel.setColour (juce::Label::textColourId, colour);
+        g.setColour (juce::Colour (0xffdfe4e9));
+        g.setFont (juce::FontOptions (7.5f, juce::Font::bold));
+        for (auto [knob, text] : { std::pair<juce::Component*, const char*> { &volumeSlider, "VOL" }, { &panKnob, "PAN" } })
+            if (knob->isVisible() && knob->getHeight() > 0)
+                g.drawText (text, knob->getBounds().withY (knob->getBottom()).withHeight (9).expanded (6, 0), juce::Justification::centred, false);
+        g.setColour (juce::Colour (0xff111111));
+        g.fillRect (0, getHeight() - 1, getWidth(), 1);
+        return;
+    }
     if (glass)
     {
         // Liquid Glass: a rounded glass card on the tracks' ground, its edge lit in the accent when selected,
@@ -462,6 +508,37 @@ void TrackHeader::resized()
             inserts->setBounds (getLocalBounds().removeFromRight (insertsWidth).withTrimmedBottom (resizeEdge).reduced (3, 3));
             area.removeFromRight (insertsWidth - 4);
         }
+    }
+
+    // Audio Terminal: the name's display on top, the keys under it; VOL and PAN knobs on the right
+    if (theme::slateSkin())
+    {
+        const bool roomy = getHeight() >= 56;
+        volumeSlider.setVisible (roomy);
+        panKnob.setVisible (roomy);
+        instrumentButton.setVisible (false);
+        if (volumeSlider.getSliderStyle() != juce::Slider::RotaryVerticalDrag)
+            volumeSlider.setSliderStyle (juce::Slider::RotaryVerticalDrag);
+        auto inner = getLocalBounds().withTrimmedLeft (14).withTrimmedRight (6).withTrimmedBottom (resizeEdge).withTrimmedTop (7);
+        if (roomy)
+        {
+            auto knobs = inner.removeFromRight (82);
+            const auto size = juce::jmin (38, knobs.getHeight() - 12);
+            panKnob.setBounds (knobs.removeFromRight (40).withSizeKeepingCentre (size, size).withY (knobs.getY() + 2));
+            volumeSlider.setBounds (knobs.removeFromRight (40).withSizeKeepingCentre (size, size).withY (knobs.getY() + 2));
+            inner.removeFromRight (4);
+        }
+        nameLabel.setBounds (inner.removeFromTop (20).withTrimmedLeft (22));
+        inner.removeFromTop (6);
+        auto keys = inner.removeFromTop (20);
+        for (auto* b : { &muteButton, &soloButton, &armButton, &monitorButton, &automationButton })
+        {
+            if (! b->isVisible())
+                continue;
+            b->setBounds (keys.removeFromLeft (24));
+            keys.removeFromLeft (3);
+        }
+        return;
     }
 
     // Short tracks show just the name and keys, as in Logic.

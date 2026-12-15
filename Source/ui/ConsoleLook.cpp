@@ -187,6 +187,38 @@ void ConsoleLook::drawKeyBackground (juce::Graphics& g, juce::Button& button, co
 
     auto area = button.getLocalBounds().toFloat().reduced (0.5f);
 
+    // Audio Terminal: every key a grey hardware key with a shadow, lit in its colour when on (its own colour, or
+    // amber); the slots are glossy windows (below)
+    if (theme::slateSkin() && style != look::Key::slot && ! button.getProperties().contains ("terminalPlain"))
+    {
+        auto face = area.reduced (1.0f, 1.0f).withTrimmedBottom (1.5f);
+        if (down)
+            face = face.translated (0.0f, 1.0f);
+        const auto lit = onColour.isTransparent() || onColour.getPerceivedBrightness() < 0.25f ? juce::Colour (0xffffd166) : onColour;
+        auto top = on ? lit.brighter (0.25f) : juce::Colour (0xffc9ced4);
+        auto bottom = on ? lit.darker (0.15f) : juce::Colour (0xff9aa1a9);
+        if (over && ! down)
+        {
+            top = top.brighter (0.07f);
+            bottom = bottom.brighter (0.07f);
+        }
+        const auto corner = juce::jmin (4.0f, face.getHeight() * 0.25f);
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.fillRoundedRectangle (face.translated (0.0f, down ? 1.0f : 2.0f), corner);
+        if (on)
+        {
+            g.setColour (lit.withAlpha (0.3f));
+            g.fillRoundedRectangle (face.expanded (1.5f), corner + 1.5f);
+        }
+        g.setGradientFill (juce::ColourGradient (top, 0.0f, face.getY(), bottom, 0.0f, face.getBottom(), false));
+        g.fillRoundedRectangle (face, corner);
+        g.setColour (juce::Colours::black);
+        g.drawRoundedRectangle (face.reduced (0.5f), corner, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + corner, face.getRight() - corner);
+        return;
+    }
+
     // Themes > Buttons: the channel keys (mute, solo, record, monitor, IN) as the photo's keys.
     if (button.getProperties().contains ("packKind") || button.getProperties().contains ("channelKey"))
         if (looks::drawButton (g, area.reduced (1.0f), on, onColour, over, down))
@@ -341,6 +373,17 @@ void ConsoleLook::drawButtonText (juce::Graphics& g, juce::TextButton& button, b
 
 void ConsoleLook::drawKeyText (juce::Graphics& g, juce::TextButton& button, bool over, bool down)
 {
+    // Audio Terminal: dark letters on the grey keys (the slots keep their own colours)
+    if (theme::slateSkin() && ! button.getProperties().contains ("terminalPlain")
+        && static_cast<look::Key> ((int) button.getProperties().getWithDefault (keyProperty, (int) look::Key::dark)) != look::Key::slot)
+    {
+        g.setColour (juce::Colour (0xff15181b));
+        g.setFont (getTextButtonFont (button, button.getHeight()).boldened());
+        g.drawFittedText (button.getButtonText(), button.getLocalBounds().reduced (3, 0).translated (0, down ? 0 : -1), juce::Justification::centred, 1, 0.7f);
+        juce::ignoreUnused (over);
+        return;
+    }
+
     // On a photo key (Themes > Buttons): its letter, dark on a lit key.
     if (theme::buttonStyle() >= 1 && (button.getProperties().contains ("packKind") || button.getProperties().contains ("channelKey")))
     {
@@ -789,6 +832,36 @@ namespace look
 
     void drawKey (juce::Graphics& g, juce::Rectangle<float> area, Key style, bool on, juce::Colour onColour, bool over, bool down)
     {
+        if (theme::slateSkin() && style != Key::slot)
+        {
+            // Audio Terminal: a grey hardware key with a shadow, lit in its colour when on
+            auto face = area.reduced (1.0f).withTrimmedBottom (1.5f);
+            if (down)
+                face = face.translated (0.0f, 1.0f);
+            const auto lit = onColour.isTransparent() || onColour.getPerceivedBrightness() < 0.25f ? juce::Colour (0xffffd166) : onColour;
+            auto top = on ? lit.brighter (0.25f) : juce::Colour (0xffc9ced4);
+            auto bottom = on ? lit.darker (0.15f) : juce::Colour (0xff9aa1a9);
+            if (over && ! down)
+            {
+                top = top.brighter (0.07f);
+                bottom = bottom.brighter (0.07f);
+            }
+            const auto corner = juce::jmin (4.0f, face.getHeight() * 0.25f);
+            g.setColour (juce::Colours::black.withAlpha (0.5f));
+            g.fillRoundedRectangle (face.translated (0.0f, down ? 1.0f : 2.0f), corner);
+            if (on)
+            {
+                g.setColour (lit.withAlpha (0.3f));
+                g.fillRoundedRectangle (face.expanded (1.5f), corner + 1.5f);
+            }
+            g.setGradientFill (juce::ColourGradient (top, 0.0f, face.getY(), bottom, 0.0f, face.getBottom(), false));
+            g.fillRoundedRectangle (face, corner);
+            g.setColour (juce::Colours::black);
+            g.drawRoundedRectangle (face.reduced (0.5f), corner, 1.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.45f));
+            g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + corner, face.getRight() - corner);
+            return;
+        }
         if (theme::glassSkin())
         {
             // Liquid Glass: a rounded glass pill, lit along its top edge; on, it glows in its colour
@@ -926,6 +999,8 @@ void IconButton::paintButton (juce::Graphics& g, bool over, bool down)
     look::drawKey (g, area, look::Key::cream, on, onColour, over && isEnabled(), down);
 
     auto colour = on ? (onColour.getPerceivedBrightness() > 0.6f ? theme::ink : juce::Colours::white) : theme::ink;
+    if (theme::slateSkin())
+        colour = juce::Colour (0xff1b1e22);   // (Audio Terminal: dark icons on the grey keys)
     if (icon == Icon::record && ! on)
         colour = theme::danger;
     if (! isEnabled())

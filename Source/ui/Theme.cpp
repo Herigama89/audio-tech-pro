@@ -785,7 +785,7 @@ int faderStyle()
 int waveformMode()
 {
     const auto& s = editorSettings();
-    return s.waveMode >= 0 ? s.waveMode : (s.skin == Skin::xenon || s.skin == Skin::neon ? 2 : (s.skin == Skin::protools || s.skin == Skin::ableton || s.skin == Skin::slate) ? 1 : 0);
+    return s.waveMode >= 0 ? s.waveMode : (s.skin == Skin::xenon || s.skin == Skin::neon ? 2 : (s.skin == Skin::protools || s.skin == Skin::ableton) ? 1 : 0);
 }
 juce::Colour waveformA()
 {

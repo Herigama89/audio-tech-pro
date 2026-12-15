@@ -987,7 +987,7 @@ void ArrangeCanvas::paintMidiNotes (juce::Graphics& g, const juce::ValueTree& re
 
     juce::Graphics::ScopedSaveState save (g);
     g.reduceClipRegion (body.toNearestInt());
-    g.setColour (colour.brighter (0.8f));
+    g.setColour (theme::slateSkin() ? colour : colour.brighter (0.8f));
 
     for (const auto& note : region)
     {
@@ -1013,6 +1013,11 @@ void ArrangeCanvas::setWaveformFill (juce::Graphics& g, juce::Colour trackColour
         case 1:  g.setColour (theme::waveformA().withAlpha (0.95f)); break;
         case 2:  g.setGradientFill (juce::ColourGradient (theme::waveformA(), area.getX(), 0.0f, theme::waveformB(), area.getRight(), 0.0f, false)); break;
         default:
+            if (theme::slateSkin() && ! live)
+            {
+                g.setColour (trackColour.withAlpha (0.88f));   // (Audio Terminal: the waveform in the track's colour)
+                break;
+            }
             if (theme::glassSkin() && ! live)
             {
                 // Liquid Glass: the waveform in the track's own colour, bright on the glass (a solid colour: a gradient
@@ -1257,7 +1262,7 @@ void ArrangeCanvas::paintRegionLabels (juce::Graphics& g)
             const bool missing = ! isMidi && ! fileExists (juce::File (region[ids::file].toString()));
             const auto base = missing ? theme::danger : (model::isRegionMuted (region) ? juce::Colour (0xff6b6b70) : model::trackColour (track));
             const bool glass = theme::glassRegions() && ! missing;
-            g.setColour (theme::slateSkin() && ! missing ? juce::Colour (0xff0d161b).withAlpha (0.85f)
+            g.setColour (theme::slateSkin() && ! missing ? juce::Colour (0xff0e1012)
                          : glass && theme::glassSkin() ? (theme::glassLight() ? base.darker (0.55f) : base.brighter (0.7f))
                                                        : glass ? theme::text : juce::Colour (0xff15161a));
             const juce::Graphics::ScopedSaveState keep (g);
@@ -1338,7 +1343,27 @@ void ArrangeCanvas::paintRegion (juce::Graphics& g, const juce::ValueTree& regio
     const auto base = missing ? theme::danger : colour;
     const bool glass = theme::glassRegions() && ! missing;
     auto header = bounds.withHeight ((float) regionHeader);
-    if (glass && theme::glassSkin())
+    if (theme::slateSkin() && ! missing)
+    {
+        // Audio Terminal: a soft shadow, a see-through body tinted in the track's colour with a thin edge in it, and a
+        // solid header bar in the colour (the name dark on it); the waveform or notes in the colour
+        const auto shown = bounds.getIntersection (g.getClipBounds().toFloat().expanded (6.0f, 0.0f));
+        const auto body = bounds.withLeft (juce::jmax (bounds.getX(), shown.getX() - 6.0f)).withRight (juce::jmin (bounds.getRight(), shown.getRight() + 6.0f));
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillRoundedRectangle (body.translated (0.0f, 3.0f).expanded (1.0f, 0.0f), 4.0f);
+        g.setColour (juce::Colour (0xff121417).interpolatedWith (base, 0.22f));
+        g.fillRoundedRectangle (body, 4.0f);
+        g.setColour (base);
+        const auto bar = header.withLeft (body.getX()).withRight (body.getRight());
+        g.fillRoundedRectangle (bar, 4.0f);
+        g.fillRect (bar.withTrimmedTop (4.0f));
+        g.setColour (juce::Colours::white.withAlpha (0.18f));
+        g.drawHorizontalLine ((int) body.getY() + 1, body.getX() + 4.0f, body.getRight() - 4.0f);
+        g.setColour (base);
+        g.drawRoundedRectangle (body.reduced (0.5f), 4.0f, 1.0f);
+        g.setColour (juce::Colour (0xff0e1012));
+    }
+    else if (glass && theme::glassSkin())
     {
         // Liquid Glass: a rounded pane of glass tinted in the track's colour, lit along its top, its edge in the colour
         const auto light = theme::glassLight();
