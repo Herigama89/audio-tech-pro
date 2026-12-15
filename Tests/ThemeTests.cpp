@@ -132,7 +132,7 @@ TEST_CASE ("The fader choice and the REAPER theme are kept with the theme settin
 {
     theme::Settings s;
     s.skin = theme::Skin::reaper;
-    s.themePack = "/Users/me/Library/Application Support/Audio Tech Pro/Themes/My Theme, v2";
+    s.themePack = "/Users/me/Library/Application Support/Audio Terminal/Themes/My Theme, v2";
     s.faderStyle = 2;
     const auto back = theme::Settings::fromString (s.toString());
     CHECK (back.skin == theme::Skin::reaper);
