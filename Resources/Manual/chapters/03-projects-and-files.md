@@ -19,7 +19,7 @@ When the app opens, the **New Project** window comes up. **File > New Project...
 
 The settings on the right:
 
-- **Name** and **Location** - the project gets its own folder there (Music > Audio Tech Pro > Projects at first), saved straight away, with its recordings in the folder's **Audio Files**.
+- **Name** and **Location** - the project gets its own folder there (Music > Audio Terminal > Projects at first), saved straight away, with its recordings in the folder's **Audio Files**.
 - **Sample rate** - 44.1, 48, 88.2, 96, 176.4, 192, 352.8 or 384 kHz. Your interface is switched to it whenever the project opens. If the interface can't run at that rate, you're told, and the project plays at the interface's rate.
 - **Bit depth** - **16-bit**, **24-bit**, **32-bit float** or **64-bit float**: what the project's recordings are written in. 24-bit is plenty for most music; 32-bit float can't clip in the file, however hot the input; 64-bit float takes twice the space for the same safety.
 - **File type** - **WAV**, **AIFF** or **FLAC**. FLAC files are smaller but hold whole numbers only (recorded at 24-bit when you choose float); AIFF has no 64-bit float (32-bit instead).

@@ -4,7 +4,7 @@
 
 ![Screen recording](img/screen-record.jpg)
 
-- **Record** - Audio Tech Pro's windows, or the whole screen.
+- **Record** - Audio Terminal's windows, or the whole screen.
 - **Size** - up to 4K (2160p). **Frame rate** - 30 or 60 fps.
 - **Audio** - the DAW's output, or the DAW's output plus a mic (your voice explaining).
 - **Mic input** and **Mic level** - which interface input is the mic, and how loud.

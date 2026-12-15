@@ -1,4 +1,4 @@
-# Audio Tech Pro manual: tab|file|title (in order)
+# Audio Terminal manual: tab|file|title (in order)
 Start|01-welcome-and-quick-start.md|Welcome and Quick Start
 Start|02-the-main-window.md|The Main Window
 Start|03-projects-and-files.md|Projects and Files

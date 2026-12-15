@@ -1,6 +1,6 @@
 # Nemix
 
-**Nemix** is Audio Tech Pro's big synthesizer: three wavetable oscillators, a layer of **recorded instruments** (pianos, basses, guitars, drums, strings, brass, winds), a sub oscillator and noise, two filters, four envelopes, four LFOs, four macros, a 32-slot modulation matrix, an arpeggiator and eight built-in effects. It comes with hundreds of sounds for every genre - trap, drill, reggaeton, hip hop, R&B, reggae, afrobeats, jazz, rock, EDM, orchestra and more.
+**Nemix** is Audio Terminal's big synthesizer: three wavetable oscillators, a layer of **recorded instruments** (pianos, basses, guitars, drums, strings, brass, winds), a sub oscillator and noise, two filters, four envelopes, four LFOs, four macros, a 32-slot modulation matrix, an arpeggiator and eight built-in effects. It comes with hundreds of sounds for every genre - trap, drill, reggaeton, hip hop, R&B, reggae, afrobeats, jazz, rock, EDM, orchestra and more.
 
 To use it, make an instrument track and choose **Nemix (wavetable synth)** from its instrument key. Its window opens with five pages: **SOUND**, **MATRIX**, **FX**, **ARP + VOICE** and **BROWSE**.
 

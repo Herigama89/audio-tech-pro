@@ -25,21 +25,28 @@ title: Looks and Themes
 
 **Console** is Audio Terminal's own look, and the one it starts with: a hardware mixing console in brushed blue-grey metal.
 
-- **Channel strips** - brushed-metal strips with a dark gap between them, each lit along its top and casting a shadow. Top to bottom: the channel number with its power and **EQ** keys, a small picture of the channel EQ's curve (click it to open the channel strip), **Setting**, the input, the **Inserts** and **Sends** (each headed), the output, **PRE**, **TAPE**, **TRN** (transients) and **WID** (width) each with its knob, the pan knob with its setting, **Solo** and **Mute**, **R**, **I** and the automation mode, then the fader with its meters and its level under it.
+- **Channel strips** - brushed-metal strips with a dark gap between them, each lit along its top and casting a shadow. Top to bottom:
+  - the channel number, and the **meter bridge**: a tall LED meter in a dark bay;
+  - **I/O** - **IN** (where it records from) and **OUT** (where it plays to); click either to change it;
+  - **INPUT** - the Input FX slots, then **GAIN** (the channel's input level) and **HPF** (a high-pass filter, Off to 400 Hz);
+  - **INSERTS** - the effect slots (a green light on one in use);
+  - **DYNAMICS** - the channel compressor: **COMP** (how much), **RATIO** (Auto, or 1:1 to 20:1), **RELEASE**, and **GATE** (a noise gate's threshold, Off to 0 dB);
+  - **EQ** - four bands, each a silver gain knob and a black frequency knob, ringed in the band's colour: **HF** (coral), **HMF** (teal), **LMF** (steel blue) and **LF** (lavender);
+  - **SENDS** - each send with its level knob; the **+** in the heading adds one;
+  - **PAN** - **WIDTH** and **PAN**;
+  - **Solo** and **Mute**, **R**, **I** and the automation mode, then the fader with its scale, its meter and gain reduction, and its level under it.
+- **SHOW** - the keys along the top of the mixer (**I/O**, **INPUT**, **INSERTS**, **DYNAMICS**, **EQ**, **SENDS**, **PAN**): click one to hide that section on every channel, again to bring it back. Click a section's heading (its arrow) to fold it to just its heading on every channel, again to open it.
+- **The master** - on the right of the mixer: the **compression meter** of the master bus compressor and its six silver knobs on top, then the master strip with its **I/O**, **INSERTS** and fader (a red line on its cap), and **Bnce**.
 - **Knobs** - black knurled knobs raised off the panel with a soft shadow, a lit rim, a silver cap set into the top, a glossy highlight and a white pointer outlined in black. Two small dots mark the ends of the turn.
 - **Faders** - a dark ridged cap with a white line across it, casting a long soft shadow, in a slot cut into the metal. The master's cap has a red line.
 - **Meters** - two columns of LED segments in a black housing beside each fader: green, yellow near the top, red at 0 dB.
 - **Keys** - grey hardware keys with a shadow; lit in their colour when on (**Solo** yellow, **Mute** red), with dark letters.
 - **Slots** - the inserts, sends and other slots are glossy black windows with a shine across their top half; one in use has a green light.
 - **Displays** - amber numbers on black (the position, tempo, levels).
+- **Track headers** - brushed metal, the track's colour as a glowing tab on the left, its number and name in a dark display, **M S R I A** keys under it, **VOL** and **PAN** knobs, and an LED meter at the right edge.
+- **Regions** - a solid bar in the track's colour with the name dark on it, over a see-through body tinted in the colour with a thin edge; the waveform (or the notes) drawn in the colour, and a soft shadow under it.
+- **Piano roll** - raised notes in the track's colour, lighter on top, with a dark edge and a shadow.
 - **The Tool Panel** - down the right of the tracks area: **Editor**, every tool in a list (click one to use it; the one in use is lit), and **Media**, which opens the **Browser**, the **Loop Browser** and the **Library**. **View > Show Tool Panel** shows or hides it (or click its X).
-- **The master section** - in the middle of the channels, as on a console (half the channels to its left, half to its right; it scrolls with them), a column with four keys at the top: **Scope**, **Bus Comp**, **MultiMeter** and **LUFS**. Each shows or hides its part; when they don't all fit, the column scrolls.
-  - **Stereo Scope** - the mix's stereo image.
-  - **Bus Compressor** - the master bus compressor. At the top, the **compression meter**: a black glass face in a dark bezel with a screw under it, white ticks from 0 to 20 dB and a white needle. Under it, six silver knobs: **Threshold**, **Ratio** and **Attack**, then **Release**, **Make-up** and **Mix**, its gain reduction as a slim amber bar beside them, how much it's taking off now (**GR**) and the most in the last 2 seconds (**max**), the compressor chooser, and **COLOR**, **Grit** and **IN**.
-  - **MultiMeter** - the spectrum, the correlation (-1 out of phase, +1 mono), and the peak and RMS of each side.
-  - **Loudness** - momentary, short-term and integrated LUFS, the loudest peak, the loudness range, and a history against -14 LUFS (double-click it to start measuring again).
-  - **Master Vol** - the big ring knob at the foot is the master fader: turning it moves the master strip's fader, and moving the fader turns it. Drag up and down (Shift for finer steps), double-click for 0 dB.
-
 ![Console: the tracks](img/look-slate-tracks.jpg)
 
 ## Window layout
