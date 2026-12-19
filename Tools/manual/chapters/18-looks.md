@@ -23,15 +23,15 @@ title: Looks and Themes
 
 ![Console: the mixer](img/look-slate.jpg)
 
-**Console** is Audio Terminal's own look, and the one it starts with: a hardware mixing console in brushed blue-grey metal.
+**Console** is Audio Terminal's own look, and the one it starts with: a hardware mixing console in black, gray and red: dark graphite strips on a black ground, gray knobs and keys, and red displays and lights.
 
-- **Channel strips** - brushed-metal strips with a dark gap between them, each lit along its top and casting a shadow. Top to bottom:
+- **Channel strips** - graphite strips with a dark gap between them, each lit along its top and casting a shadow. Top to bottom:
   - the channel number, and the **meter bridge**: a tall LED meter in a dark bay;
   - **I/O** - **IN** (where it records from) and **OUT** (where it plays to); click either to change it;
   - **INPUT** - the Input FX slots, then **GAIN** (the channel's input level) and **HPF** (a high-pass filter, Off to 400 Hz);
   - **INSERTS** - the effect slots (a green light on one in use);
   - **DYNAMICS** - the channel compressor: **COMP** (how much), **RATIO** (Auto, or 1:1 to 20:1), **RELEASE**, and **GATE** (a noise gate's threshold, Off to 0 dB);
-  - **EQ** - four bands, each a silver gain knob and a black frequency knob, ringed in the band's colour: **HF** (coral), **HMF** (teal), **LMF** (steel blue) and **LF** (lavender);
+  - **EQ** - four bands, each a silver gain knob and a black frequency knob, ringed red or gray by band: **HF** (red), **HMF** (gray), **LMF** (red) and **LF** (gray);
   - **SENDS** - each send with its level knob; the **+** in the heading adds one;
   - **PAN** - **WIDTH** and **PAN**;
   - **Solo** and **Mute**, **R**, **I** and the automation mode, then the fader with its scale, its meter and gain reduction, and its level under it.
@@ -40,10 +40,10 @@ title: Looks and Themes
 - **Knobs** - black knurled knobs raised off the panel with a soft shadow, a lit rim, a silver cap set into the top, a glossy highlight and a white pointer outlined in black. Two small dots mark the ends of the turn.
 - **Faders** - a dark ridged cap with a white line across it, casting a long soft shadow, in a slot cut into the metal. The master's cap has a red line.
 - **Meters** - two columns of LED segments in a black housing beside each fader: green, yellow near the top, red at 0 dB.
-- **Keys** - grey hardware keys with a shadow; lit in their colour when on (**Solo** yellow, **Mute** red), with dark letters.
-- **Slots** - the inserts, sends and other slots are glossy black windows with a shine across their top half; one in use has a green light.
-- **Displays** - amber numbers on black (the position, tempo, levels).
-- **Track headers** - brushed metal, the track's colour as a glowing tab on the left, its number and name in a dark display, **M S R I A** keys under it, **VOL** and **PAN** knobs, and an LED meter at the right edge.
+- **Keys** - grey hardware keys with a shadow; lit in their colour when on (red, unless a key has its own colour), with dark letters.
+- **Slots** - the inserts, sends and other slots are glossy black windows with a shine across their top half; one in use has a red light.
+- **Displays** - red numbers on black (the position, tempo, levels).
+- **Track headers** - graphite, the track's colour as a glowing tab on the left, its number and name in a dark display, **M S R I A** keys under it, **VOL** and **PAN** knobs, and an LED meter at the right edge.
 - **Regions** - a solid bar in the track's colour with the name dark on it, over a see-through body tinted in the colour with a thin edge; the waveform (or the notes) drawn in the colour, and a soft shadow under it.
 - **Piano roll** - raised notes in the track's colour, lighter on top, with a dark edge and a shadow.
 - **The Tool Panel** - down the right of the tracks area: **Editor**, every tool in a list (click one to use it; the one in use is lit), and **Media**, which opens the **Browser**, the **Loop Browser** and the **Library**. **View > Show Tool Panel** shows or hides it (or click its X).

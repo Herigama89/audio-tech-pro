@@ -288,18 +288,18 @@ void TrackHeader::paint (juce::Graphics& g)
             juce::Component::SafePointer<TrackHeader> self (this);
             juce::MessageManager::callAsync ([self] { if (self != nullptr) { self->resized(); self->repaint(); } });
         }
-        juce::ColourGradient metal (juce::Colour (0xff4e5862), 0.0f, 0.0f, juce::Colour (0xff48515a), (float) getWidth(), 0.0f, false);
-        metal.addColour (0.12, juce::Colour (0xff5d6872));
-        metal.addColour (0.88, juce::Colour (0xff5a646e));
+        juce::ColourGradient metal (juce::Colour (0xff2c2c2f), 0.0f, 0.0f, juce::Colour (0xff262628), (float) getWidth(), 0.0f, false);
+        metal.addColour (0.12, juce::Colour (0xff3b3b3f));
+        metal.addColour (0.88, juce::Colour (0xff37373b));
         if (selected)
         {
-            metal = juce::ColourGradient (juce::Colour (0xff5a6874), 0.0f, 0.0f, juce::Colour (0xff545f69), (float) getWidth(), 0.0f, false);
-            metal.addColour (0.12, juce::Colour (0xff6b7884));
-            metal.addColour (0.88, juce::Colour (0xff66737e));
+            metal = juce::ColourGradient (juce::Colour (0xff3a3a3e), 0.0f, 0.0f, juce::Colour (0xff343438), (float) getWidth(), 0.0f, false);
+            metal.addColour (0.12, juce::Colour (0xff4a4a4f));
+            metal.addColour (0.88, juce::Colour (0xff45454a));
         }
         g.setGradientFill (metal);
         g.fillAll();
-        g.setColour (juce::Colour (0xff7c8792));
+        g.setColour (juce::Colour (0xff5a5a60));
         g.fillRect (0, 0, getWidth(), 1);
         const auto colour = model::trackColour (track);
         g.setColour (colour.withAlpha (0.35f));

@@ -413,9 +413,9 @@ void drawMetalPanel (juce::Graphics& g, juce::Rectangle<float> area, float corne
 {
     g.setColour (juce::Colours::black.withAlpha (0.45f));
     g.fillRoundedRectangle (area.translated (0.0f, 3.0f).expanded (0.5f), corner + 1.0f);
-    juce::ColourGradient metal (juce::Colour (0xff48515a), area.getX(), 0.0f, juce::Colour (0xff48515a), area.getRight(), 0.0f, false);
-    metal.addColour (0.12, juce::Colour (0xff5d6872));
-    metal.addColour (0.88, juce::Colour (0xff5a646e));
+    juce::ColourGradient metal (juce::Colour (0xff262628), area.getX(), 0.0f, juce::Colour (0xff262628), area.getRight(), 0.0f, false);
+    metal.addColour (0.12, juce::Colour (0xff3b3b3f));
+    metal.addColour (0.88, juce::Colour (0xff37373b));
     g.setGradientFill (metal);
     g.fillRoundedRectangle (area, corner);
     // fine brushing
@@ -433,7 +433,7 @@ void drawMetalPanel (juce::Graphics& g, juce::Rectangle<float> area, float corne
     }
     g.setColour (juce::Colour (0xff111111));
     g.drawRoundedRectangle (area.reduced (0.5f), corner, 1.0f);
-    g.setColour (juce::Colour (0xff7c8792));
+    g.setColour (juce::Colour (0xff5a5a60));
     g.drawLine (area.getX() + corner, area.getY() + 1.5f, area.getRight() - corner, area.getY() + 1.5f, 1.0f);
 }
 

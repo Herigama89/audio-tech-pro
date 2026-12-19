@@ -281,27 +281,27 @@ namespace
     /** Slate: slate-blue panels, teal highlights, amber solo and cyan mute, light text. */
     juce::Colour slateValue (const juce::Colour* c, juce::Colour fallback)
     {
-        // Audio Terminal's console: brushed blue-grey metal strips, near-black ground, amber displays
+        // Audio Terminal's console: graphite strips, black ground, gray keys, red displays
         using namespace juce;
         static const SkinTable values {
-            { &background, Colour (0xff15171a) }, { &toolbar, Colour (0xff56616b) }, { &toolbarDark, Colour (0xff4a545d) },
-            { &panel, Colour (0xff1b1e22) }, { &laneA, Colour (0xff121417) }, { &laneB, Colour (0xff14161a) },
-            { &outline, Colour (0xff0b0c0e) }, { &gridBar, Colour (0xff3a4048) }, { &gridBeat, Colour (0xff1e2227) },
-            { &text, Colour (0xffeef1f4) }, { &dimText, Colour (0xff9aa3ad) }, { &accent, Colour (0xffffd166) },
-            { &selection, Colour (0xff3a4652) }, { &meterGreen, Colour (0xff3ee06b) }, { &meterAmber, Colour (0xffffc93d) },
+            { &background, Colour (0xff0b0b0c) }, { &toolbar, Colour (0xff38383c) }, { &toolbarDark, Colour (0xff2c2c2f) },
+            { &panel, Colour (0xff111113) }, { &laneA, Colour (0xff0e0e10) }, { &laneB, Colour (0xff111113) },
+            { &outline, Colour (0xff0b0c0e) }, { &gridBar, Colour (0xff36363a) }, { &gridBeat, Colour (0xff1a1a1c) },
+            { &text, Colour (0xffeef1f4) }, { &dimText, Colour (0xff9a9aa0) }, { &accent, Colour (0xffff3b30) },
+            { &selection, Colour (0xff3a2a2a) }, { &meterGreen, Colour (0xff3ee06b) }, { &meterAmber, Colour (0xffffc93d) },
             { &meterRed, Colour (0xffff4545) },
-            { &cream, Colour (0xff4e5862) }, { &creamShade, Colour (0xff434c55) }, { &creamDeep, Colour (0xff23272c) },
-            { &ink, Colour (0xffeef1f4) }, { &inkDim, Colour (0xffc7ced5) }, { &gold, Colour (0xffffd166) }, { &goldDark, Colour (0xffe6be2c) },
-            { &ruler, Colour (0xff25292e) }, { &rulerDark, Colour (0xff1d2025) },
-            { &console, Colour (0xff15171a) }, { &consoleShade, Colour (0xff121417) }, { &consoleDark, Colour (0xff0b0c0e) },
-            { &slotDark, Colour (0xff0b0d0f) }, { &stripFace, Colour (0xff5a646e) }, { &stripFaceLow, Colour (0xff4e5862) },
+            { &cream, Colour (0xff2c2c2f) }, { &creamShade, Colour (0xff29292c) }, { &creamDeep, Colour (0xff1a1a1c) },
+            { &ink, Colour (0xffeef1f4) }, { &inkDim, Colour (0xffc7ced5) }, { &gold, Colour (0xffff3b30) }, { &goldDark, Colour (0xffc92a20) },
+            { &ruler, Colour (0xff1c1c1e) }, { &rulerDark, Colour (0xff161618) },
+            { &console, Colour (0xff0b0b0c) }, { &consoleShade, Colour (0xff0e0e10) }, { &consoleDark, Colour (0xff0b0c0e) },
+            { &slotDark, Colour (0xff0b0d0f) }, { &stripFace, Colour (0xff37373b) }, { &stripFaceLow, Colour (0xff2c2c2f) },
             { &stripEdge, Colour (0xff111111) }, { &stripInk, Colour (0xffeef1f4) }, { &stripInkDim, Colour (0xffc7ced5) },
-            { &stripSlot, Colour (0xff0b0d0f) }, { &stripSlotOn, Colour (0xff1e2a30) }, { &knobArc, Colour (0xffffd166) },
-            { &lcd, Colour (0xff0d0f11) }, { &lcdText, Colour (0xffffd166) }, { &lcdDim, Colour (0xff8a7a4a) },
-            { &knobCream, Colour (0xffcfd4da) }, { &knobBlue, Colour (0xff6f8fc9) }, { &knobRed, Colour (0xffe8835c) },
-            { &knobBlack, Colour (0xff1c1f23) }, { &neon, Colour (0xffffd166) },
-            { &mute, Colour (0xffff7a5c) }, { &solo, Colour (0xffffe37a) }, { &danger, Colour (0xffff453a) },
-            { &waveform, Colour (0xff0e1012) }, { &locators, Colour (0xffffd166) }, { &markers, Colour (0xff3a4048) },
+            { &stripSlot, Colour (0xff0b0d0f) }, { &stripSlotOn, Colour (0xff2a1414) }, { &knobArc, Colour (0xffff3b30) },
+            { &lcd, Colour (0xff0d0f11) }, { &lcdText, Colour (0xffff3b30) }, { &lcdDim, Colour (0xff8a3a35) },
+            { &knobCream, Colour (0xffcfd4da) }, { &knobBlue, Colour (0xffb4b4ba) }, { &knobRed, Colour (0xffff3b30) },
+            { &knobBlack, Colour (0xff1c1f23) }, { &neon, Colour (0xffff3b30) },
+            { &mute, Colour (0xffff7a5c) }, { &solo, Colour (0xffff6a5f) }, { &danger, Colour (0xffff453a) },
+            { &waveform, Colour (0xff0e1012) }, { &locators, Colour (0xffff3b30) }, { &markers, Colour (0xff36363a) },
         };
         return fromTable (values, c, fallback);
     }

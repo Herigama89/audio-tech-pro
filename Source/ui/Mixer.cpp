@@ -669,7 +669,7 @@ ChannelStrip::ChannelStrip (MixerPanel& o, juce::ValueTree p, juce::ValueTree t)
                            [] (double v) { return juce::String (juce::roundToInt (v * 1000.0)) + " ms"; });
         setupTerminalKnob (tGate, "GATE", black, {}, ids::consoleGateThreshold, -80.0, 0.0, -80.0, 0.0,
                            [] (double v) { return v <= -79.9 ? juce::String ("Off") : juce::String (v, 1) + " dB"; });
-        const auto coral = juce::Colour (0xffe8835c), teal = juce::Colour (0xff4fb8ad), steel = juce::Colour (0xff6f8fc9), lavender = juce::Colour (0xff9d8fc4);
+        const auto coral = juce::Colour (0xffff3b30), teal = juce::Colour (0xffb4b4ba), steel = juce::Colour (0xffff3b30), lavender = juce::Colour (0xffb4b4ba);   // (red and gray, by band)
         setupTerminalKnob (tHf, "HF", silver, coral, ids::consoleHF, -15.0, 15.0, 0.0, 0.0, db);
         setupTerminalKnob (tHfFreq, "HF kHz", black, coral, ids::consoleHFFreq, 1500.0, 16000.0, 8000.0, 6000.0, hz);
         setupTerminalKnob (tHmf, "HMF", silver, teal, ids::consoleHMF, -15.0, 15.0, 0.0, 0.0, db);

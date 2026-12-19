@@ -194,7 +194,7 @@ void ConsoleLook::drawKeyBackground (juce::Graphics& g, juce::Button& button, co
         auto face = area.reduced (1.0f, 1.0f).withTrimmedBottom (1.5f);
         if (down)
             face = face.translated (0.0f, 1.0f);
-        const auto lit = onColour.isTransparent() || onColour.getPerceivedBrightness() < 0.25f ? juce::Colour (0xffffd166) : onColour;
+        const auto lit = onColour.isTransparent() || onColour.getPerceivedBrightness() < 0.25f ? juce::Colour (0xffff3b30) : onColour;
         auto top = on ? lit.brighter (0.25f) : juce::Colour (0xffc9ced4);
         auto bottom = on ? lit.darker (0.15f) : juce::Colour (0xff9aa1a9);
         if (over && ! down)
@@ -296,9 +296,9 @@ void ConsoleLook::drawKeyBackground (juce::Graphics& g, juce::Button& button, co
         if (used && area.getHeight() >= 8.0f)
         {
             const auto led = juce::Rectangle<float> (5.0f, 5.0f).withCentre ({ area.getX() + 6.0f, area.getCentreY() });
-            g.setColour (juce::Colour (0xff3ee06b).withAlpha (0.35f));
+            g.setColour (juce::Colour (0xffff3b30).withAlpha (0.35f));
             g.fillEllipse (led.expanded (1.5f));
-            g.setColour (juce::Colour (0xff3ee06b));
+            g.setColour (juce::Colour (0xffff3b30));
             g.fillEllipse (led);
         }
         if (over)
@@ -838,7 +838,7 @@ namespace look
             auto face = area.reduced (1.0f).withTrimmedBottom (1.5f);
             if (down)
                 face = face.translated (0.0f, 1.0f);
-            const auto lit = onColour.isTransparent() || onColour.getPerceivedBrightness() < 0.25f ? juce::Colour (0xffffd166) : onColour;
+            const auto lit = onColour.isTransparent() || onColour.getPerceivedBrightness() < 0.25f ? juce::Colour (0xffff3b30) : onColour;
             auto top = on ? lit.brighter (0.25f) : juce::Colour (0xffc9ced4);
             auto bottom = on ? lit.darker (0.15f) : juce::Colour (0xff9aa1a9);
             if (over && ! down)
