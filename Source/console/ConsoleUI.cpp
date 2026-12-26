@@ -573,7 +573,7 @@ StripView::StripView (MainView& o, Channel& c, int index, int cue)
     for (int i = 0; i < numSlots; ++i)
     {
         auto& s = slots[(size_t) i];
-        if (i == 0 && isInput)       s.tag = "PRE  ·  INPUT STAGE";
+        if (i == 0 && isInput)       s.tag = juce::String (juce::CharPointer_UTF8 ("PRE  \xc2\xb7  INPUT STAGE"));
         else if (i == 0 && c.kind == Kind::fx) s.tag = "FX";
         s.onClick = [this, i, &s] (const juce::MouseEvent& e) { owner.slotClicked (channel, i, s, e); };
         s.onDrop = [this, i] (int known) { owner.dropPlugin (channel, i, known); };
@@ -861,25 +861,26 @@ void StripView::paintAnalog (juce::Graphics& g)
     // printed labels
     if (isInput)
     {
-        const char* switchLabels[] = { "48V", "PAD", "Ã", "HPF" };
+        const char* switchLabels[] = { "48V", "PAD", "\xc3\x98", "HPF" };
         for (int i = 0; i < 4; ++i)
             print (g, juce::String (juce::CharPointer_UTF8 (switchLabels[i])), R (2 + (float) i * 21, 272, 27, 10), 6.8f * u);
         print (g, "-20dB", R (23, 281, 27, 8), 5.8f * u, false, skin::printDim);
-        print (g, "GAIN", R (cx - 30, 328 - 26 - 14, 60, 10), 7.2f * u);
+        print (g, "GAIN", R (cx - 30, 328 - 26 - 13, 60, 10), 7.2f * u);
         const char* knobLabels[] = { "HPF", "CUE A", "CUE B", "FX", "PAN" };
         const float ys[] = { 390, 446, 502, 558, 614 };
         for (int i = 0; i < 5; ++i)
-            print (g, knobLabels[i], R (cx - 30, ys[i] - 22 - 14, 60, 10), 7.2f * u);
-        print (g, juce::String (juce::roundToInt (hpfFreq.getValue())) + " Hz", R (cx - 30, 390 + 22, 60, 8), 5.8f * u, false, skin::printDim);
+            print (g, knobLabels[i], R (cx - 30, ys[i] - 22 - 16, 60, 10), 7.2f * u);
+        print (g, juce::String (juce::roundToInt (hpfFreq.getValue())) + " Hz", R (cx + 12, 390 - 22 - 16, 34, 10), 5.8f * u, false, skin::printDim,
+               juce::Justification::centredLeft);
     }
     else if (channel.kind == Kind::daw)
     {
-        print (g, "CUE A", R (cx - 30, 328 - 22 - 14, 60, 10), 7.2f * u);
-        print (g, "CUE B", R (cx - 30, 384 - 22 - 14, 60, 10), 7.2f * u);
+        print (g, "CUE A", R (cx - 30, 328 - 22 - 16, 60, 10), 7.2f * u);
+        print (g, "CUE B", R (cx - 30, 384 - 22 - 16, 60, 10), 7.2f * u);
     }
     else if (channel.kind == Kind::cue)
     {
-        print (g, "FX RTN", R (cx - 30, 328 - 22 - 14, 60, 10), 7.2f * u);
+        print (g, "FX RTN", R (cx - 30, 328 - 22 - 16, 60, 10), 7.2f * u);
     }
     print (g, "SOLO", R (8, 661, 40, 10), 6.8f * u);
     print (g, "CUT", R (46, 661, 40, 10), 6.8f * u);
@@ -1723,12 +1724,7 @@ void MainView::resized()
         const float u = juce::jlimit (0.5f, 1.5f, (float) (getHeight() - top - 2) / 1002.0f);
         const int sw = juce::roundToInt (94.0f * u), mw = juce::roundToInt (250.0f * u), gap = juce::roundToInt (14.0f * u);
         const int h = juce::roundToInt (1002.0f * u);
-        int x = getWidth() - 16 - mw;
-        master->setBounds (x, top, mw, h);
         const int nb = busViews.size() - 1;
-        x -= gap + nb * sw;
-        for (int i = 0; i < nb; ++i)
-            busViews[i]->setBounds (x + i * sw, top, sw, h);
         int left = 16;
         browser.setVisible (showBrowser);
         if (showBrowser)
@@ -1736,9 +1732,17 @@ void MainView::resized()
             browser.setBounds (0, 46, 230, getHeight() - 46);
             left = 236;
         }
+        // (left to right as on a desk; when the inputs don't all fit, they scroll and the rest stays put)
+        const int inputsWidth = inputViews.size() * sw;
+        const int restWidth = gap + nb * sw + gap + mw;
+        int x = juce::jmin (getWidth() - 16 - mw, left + inputsWidth + restWidth - mw);
+        master->setBounds (x, top, mw, h);
+        x -= gap + nb * sw;
+        for (int i = 0; i < nb; ++i)
+            busViews[i]->setBounds (x + i * sw, top, sw, h);
         viewport.setScrollBarsShown (false, true);
         viewport.setBounds (left, top, juce::jmax (sw, x - gap - left), getHeight() - top);
-        stripHolder.setSize (juce::jmax (viewport.getWidth(), inputViews.size() * sw), h);
+        stripHolder.setSize (juce::jmax (viewport.getWidth(), inputsWidth), h);
         for (int i = 0; i < inputViews.size(); ++i)
             inputViews[i]->setBounds (i * sw, 0, sw, h);
         return;
