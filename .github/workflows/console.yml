@@ -95,3 +95,27 @@ jobs:
         with:
           name: AudioTechProConsole-windows
           path: out/
+
+  # The installers as plain files (not zips) on a pre-release page: "Console (beta)".
+  # (A pre-release, so it never counts as Audio Tech Pro's latest release.)
+  publish:
+    if: github.ref == 'refs/heads/console-app'
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Put the installers on the Console (beta) pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la dist
+          gh release delete console-beta --yes --cleanup-tag 2>/dev/null || true
+          gh release create console-beta dist/* --prerelease --target "${{ github.sha }}" \
+            --title "Audio Tech Pro Console (beta)" \
+            --notes "Mac: download the .pkg, right-click it and choose Open. Windows: run the Setup.exe (SmartScreen: More info > Run anyway). Built from ${{ github.sha }}."
