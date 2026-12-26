@@ -26,7 +26,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile cache
-        run: brew install ccache && ccache --max-size=2G && ccache --zero-stats
+        timeout-minutes: 5
+        run: |
+          # (the ready-made ccache from its own release page; if that can't be had, a stand-in that just runs the compiler)
+          mkdir -p "$HOME/ccbin"
+          URL=$(curl -fsSL --max-time 30 https://api.github.com/repos/ccache/ccache/releases/latest \
+                  -H "Authorization: Bearer ${{ github.token }}" | grep -o 'https://[^"]*darwin\.tar\.gz' | head -1 || true)
+          if [ -n "$URL" ] && curl -fsSL --max-time 120 "$URL" | tar xz -C "$HOME/ccbin" --strip-components=1 \
+             && "$HOME/ccbin/ccache" --version >/dev/null; then
+            "$HOME/ccbin/ccache" --max-size=2G && "$HOME/ccbin/ccache" --zero-stats
+          else
+            printf '#!/bin/sh\n[ "$1" = "--" ] && shift\nexec "$@"\n' > "$HOME/ccbin/ccache" && chmod +x "$HOME/ccbin/ccache"
+          fi
+          echo "$HOME/ccbin" >> "$GITHUB_PATH"
       - uses: actions/cache@v4
         with:
           path: ~/Library/Caches/ccache
