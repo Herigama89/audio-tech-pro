@@ -12,7 +12,7 @@
     Audio Tech Pro Console: a real-time input console for any audio interface, in the spirit of an
     Apollo's Console with Unison preamps. Every input of the interface gets a channel strip:
 
-        input -> trim / polarity -> PRE slot (the "input stage" plugin) -> 3 inserts
+        input -> pad (-20 dB) / trim / polarity -> PRE slot (the "input stage" plugin) -> 3 inserts
               -> direct out (pre-fader, for recording the processed signal)
               -> cue sends A/B (pre-fader) and FX send (post-fader)
               -> pan + fader -> Main
@@ -71,6 +71,8 @@ struct Channel
     // Controls (any thread)
     std::atomic<float> trimDb { 0.0f }, faderDb { 0.0f }, pan { 0.0f };   // pan -1 (L) .. +1 (R)
     std::atomic<bool> mute { false }, solo { false }, polarity { false };
+    std::atomic<bool> pad { false };             // input strips: -20 dB before everything else
+    std::atomic<bool> padInHardware { false };   // (the interface's own pad does it instead: PreSonus via Universal Control)
     std::array<std::atomic<float>, numSends> sendDb;
     std::atomic<float> fxReturnDb { minusInfinityDb };   // cue buses: how much of the FX bus they get
     std::atomic<int> output { -1 };                      // input strips: direct out; buses: first output channel (-1 none)

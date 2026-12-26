@@ -514,8 +514,10 @@ void Engine::processStrip (Channel& s, const float* const* in, int numIn, float*
     if (b.getMagnitude (0, 0, n) >= 0.999f || b.getMagnitude (1, 0, n) >= 0.999f)
         s.meter.clip.store (true, std::memory_order_relaxed);
 
-    // 2. Trim and polarity, then the PRE slot and the inserts
-    const float trim = gainOf (s.trimDb.load (std::memory_order_relaxed)) * (s.polarity.load (std::memory_order_relaxed) ? -1.0f : 1.0f);
+    // 2. Pad, trim and polarity, then the PRE slot and the inserts
+    const bool softPad = s.pad.load (std::memory_order_relaxed) && ! s.padInHardware.load (std::memory_order_relaxed);
+    const float trim = gainOf (s.trimDb.load (std::memory_order_relaxed)) * (s.polarity.load (std::memory_order_relaxed) ? -1.0f : 1.0f)
+                     * (softPad ? 0.1f : 1.0f);   // (-20 dB)
     for (int c = 0; c < 2; ++c)
         b.applyGainRamp (c, 0, n, s.lastTrim, trim);
     s.lastTrim = trim;
@@ -785,6 +787,7 @@ std::unique_ptr<juce::XmlElement> Engine::saveChannel (const Channel& c, const j
     x->setAttribute ("mute", c.mute.load());
     x->setAttribute ("solo", c.solo.load());
     x->setAttribute ("polarity", c.polarity.load());
+    x->setAttribute ("pad", c.pad.load());
     x->setAttribute ("cueA", c.sendDb[0].load());
     x->setAttribute ("cueB", c.sendDb[1].load());
     x->setAttribute ("fx", c.sendDb[2].load());
@@ -818,6 +821,7 @@ void Engine::loadChannel (Channel& c, const juce::XmlElement& x, juce::StringArr
     c.mute = x.getBoolAttribute ("mute");
     c.solo = x.getBoolAttribute ("solo");
     c.polarity = x.getBoolAttribute ("polarity");
+    c.pad = x.getBoolAttribute ("pad");
     c.sendDb[0] = (float) x.getDoubleAttribute ("cueA", minusInfinityDb);
     c.sendDb[1] = (float) x.getDoubleAttribute ("cueB", minusInfinityDb);
     c.sendDb[2] = (float) x.getDoubleAttribute ("fx", minusInfinityDb);
@@ -931,7 +935,7 @@ void Engine::resetToDefaults()
         c.trimDb = 0.0f;
         c.faderDb = c.kind == Kind::fx ? -6.0f : 0.0f;
         c.pan = 0.0f;
-        c.mute = c.solo = c.polarity = false;
+        c.mute = c.solo = c.polarity = c.pad = false;
         for (auto& s : c.sendDb) s = c.kind == Kind::daw ? 0.0f : minusInfinityDb;
         c.fxReturnDb = c.kind == Kind::cue ? -6.0f : minusInfinityDb;
         if (c.kind == Kind::input)

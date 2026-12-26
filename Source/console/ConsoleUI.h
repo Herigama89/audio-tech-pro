@@ -123,7 +123,7 @@ private:
     MainView& owner;
     juce::Label name;
     juce::Slider hwGain { juce::Slider::LinearBar, juce::Slider::NoTextBox };
-    juce::TextButton phantom { "48V" };
+    juce::TextButton phantom { "48V" }, padButton { "PAD" };
     std::array<SlotButton, numSlots> slots;
     std::array<ConsoleSlider, numSends> sends;
     ConsoleSlider fxReturn, trim, pan;

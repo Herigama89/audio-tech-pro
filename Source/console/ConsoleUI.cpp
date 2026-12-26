@@ -410,6 +410,19 @@ StripView::StripView (MainView& o, Channel& c, int index, int cue)
     addChildComponent (hwGain);
     addChildComponent (phantom);
 
+    // -20 dB pad: the interface's own where it has one (PreSonus), otherwise in the console, before the plugins
+    padButton.setClickingTogglesState (true);
+    padButton.setColour (juce::TextButton::buttonOnColourId, colours::red);
+    padButton.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+    padButton.onClick = [this]
+    {
+        channel.pad = padButton.getToggleState();
+        if (channel.padInHardware.load())
+            owner.engine.hardware.setPad (channel.input + 1, padButton.getToggleState());
+    };
+    if (isInput)
+        addAndMakeVisible (padButton);
+
     for (int i = 0; i < numSlots; ++i)
     {
         auto& s = slots[(size_t) i];
@@ -542,6 +555,13 @@ void StripView::refresh()
     const auto pre = channel.kind == Kind::input && owner.engine.hardware.isConnected()
                          ? owner.engine.hardware.preamp (channel.input + 1) : riff::InterfaceControl::Preamp {};
     hasHardware = pre.present;
+    channel.padInHardware = pre.present && pre.hasPad;
+    if (channel.padInHardware.load())
+        channel.pad = pre.pad;   // (the interface says whether its pad is in)
+    padButton.setToggleState (channel.pad.load(), juce::dontSendNotification);
+    padButton.setTooltip (channel.padInHardware.load()
+                              ? "-20 dB pad (the interface's own, before its preamp)"
+                              : "-20 dB pad in the console (after the converter: if the preamp itself clips, turn its gain down)");
     hwGain.setVisible (hasHardware);
     phantom.setVisible (hasHardware);
     if (hasHardware)
@@ -656,6 +676,8 @@ void StripView::resized()
 
     auto hw = area.removeFromTop (20);
     phantom.setBounds (hw.removeFromRight (30));
+    padButton.setBounds (hw.removeFromLeft (34));
+    hw.removeFromLeft (3);
     hw.removeFromRight (3);
     hwGain.setBounds (hw);
     area.removeFromTop (4);
