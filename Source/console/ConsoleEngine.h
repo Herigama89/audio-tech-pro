@@ -73,6 +73,8 @@ struct Channel
     std::atomic<bool> mute { false }, solo { false }, polarity { false };
     std::atomic<bool> pad { false };             // input strips: -20 dB before everything else
     std::atomic<bool> padInHardware { false };   // (the interface's own pad does it instead: PreSonus via Universal Control)
+    std::atomic<bool> hpfOn { false };           // input strips: high-pass filter (12 dB/octave), after the trim
+    std::atomic<float> hpfHz { 80.0f };
     std::array<std::atomic<float>, numSends> sendDb;
     std::atomic<float> fxReturnDb { minusInfinityDb };   // cue buses: how much of the FX bus they get
     std::atomic<int> output { -1 };                      // input strips: direct out; buses: first output channel (-1 none)
@@ -89,6 +91,8 @@ struct Channel
     juce::AudioBuffer<float> buffer;
     float lastTrim = 1.0f, lastMainL = 0.0f, lastMainR = 0.0f, lastFxRet = 0.0f;
     std::array<std::array<float, 2>, numSends> lastSend {};
+    std::array<juce::IIRFilter, 2> hpf;
+    float hpfLastHz = 0.0f;
 };
 
 class Engine final : public juce::AudioIODeviceCallback,
@@ -139,6 +143,12 @@ public:
     // ---- talkback --------------------------------------------------------------------------------
     std::atomic<bool> talkback { false };
     std::atomic<int> talkbackInput { -1 };
+    std::atomic<float> talkbackDb { -3.0f };   // the talkback mic's level in the cues
+
+    // ---- the monitor section (the speakers: after the Main fader, not in what the DAW records) --------
+    std::atomic<float> monitorDb { 0.0f };
+    std::atomic<bool> dim { false }, mono { false };
+    std::atomic<float> dimDb { -20.0f };       // (also while talkback is held)
 
     // ---- read-outs (message thread) --------------------------------------------------------------
     double getSampleRate() const noexcept    { return sampleRate; }
@@ -190,6 +200,7 @@ private:
     void runChain (Channel&, int n);
     static void runPlugin (juce::AudioPluginInstance&, juce::AudioBuffer<float>&, juce::MidiBuffer&, int n);
     static void writeOutput (const juce::AudioBuffer<float>&, int firstOutput, float* const* out, int numOut, int n);
+    float lastMonitor = 1.0f;
 
     static std::unique_ptr<juce::XmlElement> saveChannel (const Channel&, const juce::String& tag);
     void loadChannel (Channel&, const juce::XmlElement&, juce::StringArray& problems);

@@ -74,6 +74,8 @@ class MeterView final : public juce::Component
 public:
     void update (Meter&);
     float levelDb() const noexcept { return juce::jmax (levelL, levelR); }
+    float leftDb() const noexcept  { return levelL; }
+    float rightDb() const noexcept { return levelR; }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
 
@@ -113,6 +115,7 @@ public:
     void refresh();          // everything from the model (names, plugins, outputs, hardware preamp)
     void updateMeters();
     void skinChanged();      // (the skin was switched)
+    const MeterView& meterView() const noexcept { return meter; }
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -127,6 +130,8 @@ private:
     juce::String sourceText() const;
     void showStripMenu();
     void setupKnob (juce::Slider&, juce::Colour, double min, double max, double def, bool bipolar);
+    void layoutAnalog();                      // the Analog Desk skin: laid out as its mockup (94 units wide)
+    void paintAnalog (juce::Graphics&);
 
     MainView& owner;
     juce::Label name;
@@ -134,7 +139,8 @@ private:
     juce::TextButton phantom { "48V" }, padButton { "PAD" };
     std::array<SlotButton, numSlots> slots;
     std::array<ConsoleSlider, numSends> sends;
-    ConsoleSlider fxReturn, trim, pan;
+    ConsoleSlider fxReturn, trim, pan, hpfFreq;
+    juce::TextButton hpfButton { "HPF" };
     ConsoleSlider fader { juce::Slider::LinearVertical, juce::Slider::NoTextBox };
     MeterView meter;
     juce::TextButton mute { "M" }, solo { "S" }, polarity { juce::CharPointer_UTF8 ("\xc3\x98") };
@@ -142,6 +148,35 @@ private:
     bool hasHardware = false;
     float vuDb = -40.0f;     // the Analog Desk skin's VU needle (with VU ballistics)
     juce::Rectangle<int> vuArea() const;
+};
+
+/** The Analog Desk skin's master section: two big VU meters, the monitor knobs, talkback, Main. */
+class MasterView final : public juce::Component
+{
+public:
+    MasterView (MainView&, Engine&);
+    void sync();                               // the controls from the engine (unless being moved)
+    void updateMeters (float leftDb, float rightDb);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    struct TalkButton final : public juce::Component
+    {
+        std::function<void (bool)> onHold;
+        bool down = false;
+        void paint (juce::Graphics&) override;
+        void mouseDown (const juce::MouseEvent&) override { down = true; repaint(); if (onHold) onHold (true); }
+        void mouseUp (const juce::MouseEvent&) override   { down = false; repaint(); if (onHold) onHold (false); }
+    };
+
+    MainView& owner;
+    Engine& engine;
+    ConsoleSlider monitor, cueA, cueB, talk, dimLevel, fxToCues;
+    ConsoleSlider fader { juce::Slider::LinearVertical, juce::Slider::NoTextBox };
+    juce::TextButton mono { "MONO" }, cut { "CUT" }, daw { "DAW" }, dim { "DIM" };
+    TalkButton talkButton;
+    float vuL = -40.0f, vuR = -40.0f;
 };
 
 /** The plugin list on the left: drag a plugin onto a slot. */
@@ -213,6 +248,7 @@ public:
 
     bool isAnalog() const noexcept { return look.analog; }
     void setAnalog (bool);
+    void refreshStrip (Channel&);
 
 private:
     void timerCallback() override;
@@ -237,6 +273,9 @@ private:
     juce::OwnedArray<StripView> inputViews, busViews;
     juce::TextButton audioButton { "Audio Setup" }, pluginsButton { "Plugins" }, sessionButton { "Session" },
                      talkback { "Talkback" }, skinButton { "Skin" };
+    std::unique_ptr<MasterView> master;
+    bool showBrowser = false;   // (the Analog Desk skin hides the plugin browser until asked)
+    void paintAnalogBar (juce::Graphics&);
     std::map<juce::AudioProcessor*, std::unique_ptr<PluginWindow>> windows;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::File sessionFile;

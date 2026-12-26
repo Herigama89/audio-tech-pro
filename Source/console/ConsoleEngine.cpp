@@ -521,6 +521,28 @@ void Engine::processStrip (Channel& s, const float* const* in, int numIn, float*
     for (int c = 0; c < 2; ++c)
         b.applyGainRamp (c, 0, n, s.lastTrim, trim);
     s.lastTrim = trim;
+
+    // 2b. The high-pass filter (12 dB/octave)
+    if (s.hpfOn.load (std::memory_order_relaxed))
+    {
+        const float hz = juce::jlimit (20.0f, 1000.0f, s.hpfHz.load (std::memory_order_relaxed));
+        if (std::abs (hz - s.hpfLastHz) > 0.5f)
+        {
+            const auto coeffs = juce::IIRCoefficients::makeHighPass (sampleRate, hz, 0.7071);
+            for (auto& f : s.hpf)
+                f.setCoefficients (coeffs);
+            s.hpfLastHz = hz;
+        }
+        for (int c = 0; c < 2; ++c)
+            s.hpf[(size_t) c].processSamples (b.getWritePointer (c), n);
+    }
+    else if (s.hpfLastHz != 0.0f)
+    {
+        for (auto& f : s.hpf)
+            f.reset();
+        s.hpfLastHz = 0.0f;
+    }
+
     runChain (s, n);
 
     // To the DAW: this input after its plugins (the "Wet" channels)
@@ -655,8 +677,9 @@ void Engine::audioDeviceIOCallbackWithContext (const float* const* in, int numIn
         auto& c = *cptr;
         if (tb && juce::isPositiveAndBelow (tbIn, numIn) && in[tbIn] != nullptr)
         {
-            c.buffer.addFrom (0, 0, in[tbIn], n, 0.7f);
-            c.buffer.addFrom (1, 0, in[tbIn], n, 0.7f);
+            const float tg = gainOf (talkbackDb.load (std::memory_order_relaxed));
+            c.buffer.addFrom (0, 0, in[tbIn], n, tg);
+            c.buffer.addFrom (1, 0, in[tbIn], n, tg);
         }
         runChain (c, n);
         const float g = c.mute.load() ? 0.0f : gainOf (c.faderDb.load (std::memory_order_relaxed));
@@ -668,16 +691,28 @@ void Engine::audioDeviceIOCallbackWithContext (const float* const* in, int numIn
 
     auto& m = *mainBus;
     runChain (m, n);
-    const float g = m.mute.load() ? 0.0f : gainOf (m.faderDb.load (std::memory_order_relaxed)) * (tb ? 0.1f : 1.0f);
+    const float g = m.mute.load() ? 0.0f : gainOf (m.faderDb.load (std::memory_order_relaxed));
     m.buffer.applyGainRamp (0, n, m.lastMainL, g);
     m.lastMainL = g;
     m.meter.push (m.buffer.getMagnitude (0, 0, n), m.buffer.getMagnitude (1, 0, n));
-    writeOutput (m.buffer, m.output.load (std::memory_order_relaxed), out, numOut, n);
 
     // To the DAW: the Main mix, then the block is complete (and the driver wakes)
     dawWrite (mainChannel (0), m.buffer.getReadPointer (0), n, out, numOut);
     dawWrite (mainChannel (1), m.buffer.getReadPointer (1), n, out, numOut);
     dawEnd (n);
+
+    // The speakers: mono, the monitor level, and dim (while talkback is held too)
+    if (mono.load (std::memory_order_relaxed))
+    {
+        m.buffer.addFrom (0, 0, m.buffer, 1, 0, n);
+        m.buffer.applyGain (0, 0, n, 0.5f);
+        m.buffer.copyFrom (1, 0, m.buffer, 0, 0, n);
+    }
+    const bool dimmed = tb || dim.load (std::memory_order_relaxed);
+    const float mon = gainOf (monitorDb.load (std::memory_order_relaxed)) * (dimmed ? gainOf (dimDb.load (std::memory_order_relaxed)) : 1.0f);
+    m.buffer.applyGainRamp (0, n, lastMonitor, mon);
+    lastMonitor = mon;
+    writeOutput (m.buffer, m.output.load (std::memory_order_relaxed), out, numOut, n);
 }
 
 void Engine::dawBegin (int n) noexcept
@@ -788,6 +823,8 @@ std::unique_ptr<juce::XmlElement> Engine::saveChannel (const Channel& c, const j
     x->setAttribute ("solo", c.solo.load());
     x->setAttribute ("polarity", c.polarity.load());
     x->setAttribute ("pad", c.pad.load());
+    x->setAttribute ("hpf", c.hpfOn.load());
+    x->setAttribute ("hpfHz", c.hpfHz.load());
     x->setAttribute ("cueA", c.sendDb[0].load());
     x->setAttribute ("cueB", c.sendDb[1].load());
     x->setAttribute ("fx", c.sendDb[2].load());
@@ -822,6 +859,8 @@ void Engine::loadChannel (Channel& c, const juce::XmlElement& x, juce::StringArr
     c.solo = x.getBoolAttribute ("solo");
     c.polarity = x.getBoolAttribute ("polarity");
     c.pad = x.getBoolAttribute ("pad");
+    c.hpfOn = x.getBoolAttribute ("hpf");
+    c.hpfHz = (float) x.getDoubleAttribute ("hpfHz", 80.0);
     c.sendDb[0] = (float) x.getDoubleAttribute ("cueA", minusInfinityDb);
     c.sendDb[1] = (float) x.getDoubleAttribute ("cueB", minusInfinityDb);
     c.sendDb[2] = (float) x.getDoubleAttribute ("fx", minusInfinityDb);
@@ -859,6 +898,10 @@ std::unique_ptr<juce::XmlElement> Engine::saveSession() const
     auto root = std::make_unique<juce::XmlElement> ("ATPCONSOLE");
     root->setAttribute ("version", 1);
     root->setAttribute ("talkbackInput", talkbackInput.load());
+    root->setAttribute ("talkbackDb", talkbackDb.load());
+    root->setAttribute ("monitorDb", monitorDb.load());
+    root->setAttribute ("dimDb", dimDb.load());
+    root->setAttribute ("mono", mono.load());
     if (macInterface.isNotEmpty())
         root->setAttribute ("macInterface", macInterface);
     if (auto device = deviceManager.createStateXml())
@@ -895,6 +938,10 @@ void Engine::loadSession (const juce::XmlElement& root, juce::StringArray& probl
     }
 
     talkbackInput = root.getIntAttribute ("talkbackInput", -1);
+    talkbackDb = (float) root.getDoubleAttribute ("talkbackDb", -3.0);
+    monitorDb = (float) root.getDoubleAttribute ("monitorDb", 0.0);
+    dimDb = (float) root.getDoubleAttribute ("dimDb", -20.0);
+    mono = root.getBoolAttribute ("mono");
 
     // The interface is still opening (on the Mac it's combined with the DAW device first): finish when it's open
     if (strips.empty() && root.getChildByName ("STRIP") != nullptr)
@@ -935,7 +982,8 @@ void Engine::resetToDefaults()
         c.trimDb = 0.0f;
         c.faderDb = c.kind == Kind::fx ? -6.0f : 0.0f;
         c.pan = 0.0f;
-        c.mute = c.solo = c.polarity = c.pad = false;
+        c.mute = c.solo = c.polarity = c.pad = c.hpfOn = false;
+        c.hpfHz = 80.0f;
         for (auto& s : c.sendDb) s = c.kind == Kind::daw ? 0.0f : minusInfinityDb;
         c.fxReturnDb = c.kind == Kind::cue ? -6.0f : minusInfinityDb;
         if (c.kind == Kind::input)
