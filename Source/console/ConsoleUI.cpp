@@ -23,7 +23,7 @@ namespace
         return (float) (double) c.getProperties().getWithDefault (scaleProperty, 1.0);
     }
 
-    juce::Font mono (float height, bool bold = true)
+    juce::Font monoFont (float height, bool bold = true)
     {
         return juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), height, bold ? juce::Font::bold : juce::Font::plain));
     }
@@ -407,7 +407,7 @@ void SlotButton::paint (juce::Graphics& g)
         auto inner = area.reduced (h * 0.22f, 0.0f);
         const auto glowColour = pre ? juce::Colour (0xffff4637u) : juce::Colour (0xffebebf0u);
         const juce::String tagText = pre ? juce::String ("PRE") : tag;
-        g.setFont (mono (h * 0.32f));
+        g.setFont (monoFont (h * 0.32f));
         g.setColour (loaded ? (pre ? juce::Colour (0xffaa3228u) : juce::Colour (0xff8c8c92u)) : juce::Colour (0xff3c4240u));
         const float tw = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), tagText.isEmpty() ? juce::String ("0") : tagText);
         g.drawText (tagText.isEmpty() ? juce::String() : tagText, inner.removeFromLeft (tw + 2.0f), juce::Justification::centredLeft, false);
@@ -415,11 +415,11 @@ void SlotButton::paint (juce::Graphics& g)
         if (! loaded)
         {
             g.setColour (juce::Colour (0xff3c4240u));
-            g.setFont (mono (h * 0.42f, false));
+            g.setFont (monoFont (h * 0.42f, false));
             g.drawText ("- -", inner, juce::Justification::centredLeft, false);
             return;
         }
-        g.setFont (mono (h * 0.47f));
+        g.setFont (monoFont (h * 0.47f));
         const auto c = bypassed ? glowColour.withAlpha (0.35f) : glowColour;
         if (! bypassed)
         {
@@ -901,7 +901,7 @@ void StripView::paintAnalog (juce::Graphics& g)
     g.fillRoundedRectangle (tag, 2.0f * u);
     print (g, numberText(), tag.withTrimmedBottom (tag.getHeight() * 0.48f), 8.0f * u, true, juce::Colour (0xff141416u));
     g.setColour (juce::Colour (0xff961410u));
-    g.setFont (mono (8.0f * u));
+    g.setFont (monoFont (8.0f * u));
     g.drawText (dbText (fader.getValue()) + " dB", tag.withTrimmedTop (tag.getHeight() * 0.48f), juce::Justification::centred, false);
 }
 
@@ -1263,7 +1263,7 @@ void MasterView::paint (juce::Graphics& g)
     const auto where = first >= 0 ? "OUT " + juce::String (first + 1) + "/" + juce::String (first + 2) : juce::String ("NO OUTPUT");
     print (g, juce::String (juce::CharPointer_UTF8 ("MAIN  \xc2\xb7  ")) + where, tag.withTrimmedBottom (tag.getHeight() * 0.48f), 8.0f * u, true, juce::Colour (0xff141416u));
     g.setColour (juce::Colour (0xff961410u));
-    g.setFont (mono (8.0f * u));
+    g.setFont (monoFont (8.0f * u));
     g.drawText (dbText (fader.getValue()) + " dB", tag.withTrimmedTop (tag.getHeight() * 0.48f), juce::Justification::centred, false);
 }
 
@@ -1612,7 +1612,7 @@ void MainView::paintAnalogBar (juce::Graphics& g)
         g.setFont (font (6.5f, true).withExtraKerningFactor (0.12f));
         g.drawText (l.label, box.reduced (6.0f, 3.0f).removeFromTop (9.0f), juce::Justification::centredLeft, false);
         const auto valueArea = box.reduced (6.0f, 3.0f).removeFromBottom (17.0f);
-        g.setFont (mono (13.0f));
+        g.setFont (monoFont (13.0f));
         g.setColour (l.colour.withAlpha (0.3f));
         for (auto off : { -0.8f, 0.8f })
             g.drawText (l.value, valueArea.translated (off, 0.0f), juce::Justification::centredLeft, false);

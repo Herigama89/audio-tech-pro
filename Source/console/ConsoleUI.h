@@ -161,7 +161,7 @@ public:
     void resized() override;
 
 private:
-    struct TalkButton final : public juce::Component
+    struct TalkButton final : public juce::Component, public juce::SettableTooltipClient
     {
         std::function<void (bool)> onHold;
         bool down = false;
