@@ -81,6 +81,7 @@ public:
 
     void paint (juce::Graphics& g) override;
     void resized() override;
+    void lookAndFeelChanged() override { resized(); repaint(); }   // (a new look: the header laid out for it at once)
     void mouseDown (const juce::MouseEvent& e) override;
     void mouseMove (const juce::MouseEvent& e) override;
     void mouseDrag (const juce::MouseEvent& e) override;
