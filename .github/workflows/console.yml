@@ -14,6 +14,7 @@ on:
       - 'Source/engine/ClapFormat.*'
       - 'Source/engine/AggregateDevice.*'
       - 'CMakeLists.txt'
+      - 'Resources/ConsoleSkin/**'
       - 'scripts/make-mac-console-pkg.sh'
       - 'installer/windows/AudioTechProConsole.iss'
       - '.github/workflows/console.yml'

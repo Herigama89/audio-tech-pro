@@ -386,12 +386,17 @@ if(RIFF_BUILD_CONSOLE)
         Source/console/ConsoleEngine.cpp
         Source/console/ConsoleUI.cpp
         Source/console/bridge/BridgeServer.cpp
+        Source/console/ConsoleSkin.cpp
         Source/engine/AggregateDevice.cpp
         Source/engine/InterfaceControl.cpp
         Source/engine/PluginScanChild.cpp
         Source/engine/ClapFormat.cpp
     )
     target_include_directories(AudioTechProConsole PRIVATE Source)
+    # The Analog Desk skin's pictures (tools/console-skin/make_assets.py renders them)
+    file(GLOB RIFF_CONSOLE_SKIN_IMAGES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Resources/ConsoleSkin/*.png")
+    juce_add_binary_data(ConsoleSkinData HEADER_NAME ConsoleSkinData.h NAMESPACE ConsoleSkinData SOURCES ${RIFF_CONSOLE_SKIN_IMAGES})
+    set_target_properties(ConsoleSkinData PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
     set(RIFF_CONSOLE_DEFINITIONS ${RIFF_DEFINITIONS})
     list(REMOVE_ITEM RIFF_CONSOLE_DEFINITIONS JUCE_PLUGINHOST_ARA=1 RIFF_HAS_ARA=1)
     target_compile_definitions(AudioTechProConsole PRIVATE
@@ -401,6 +406,7 @@ if(RIFF_BUILD_CONSOLE)
     )
     target_link_libraries(AudioTechProConsole
         PRIVATE
+            ConsoleSkinData
             juce::juce_audio_utils
             juce::juce_audio_devices
             juce::juce_audio_processors

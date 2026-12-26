@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "ConsoleEngine.h"
+#include "ConsoleSkin.h"
 #include <map>
 
 namespace atpconsole::ui
@@ -32,6 +33,11 @@ public:
     juce::Font getTextButtonFont (juce::TextButton&, int) override { return font (11.0f, true); }
     juce::Font getPopupMenuFont() override                      { return font (13.0f); }
     juce::Font getLabelFont (juce::Label&) override             { return font (12.0f, true); }
+    void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour& backgroundColour,
+                               bool isMouseOverButton, bool isButtonDown) override;
+    void drawButtonText (juce::Graphics&, juce::TextButton&, bool isMouseOverButton, bool isButtonDown) override;
+
+    bool analog = false;   // the Analog Desk skin (pictures) instead of the flat one
 
 private:
     void drawFader (juce::Graphics&, juce::Rectangle<float> area, float thumbY, juce::Slider&);
@@ -67,6 +73,7 @@ class MeterView final : public juce::Component
 {
 public:
     void update (Meter&);
+    float levelDb() const noexcept { return juce::jmax (levelL, levelR); }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
 
@@ -105,6 +112,7 @@ public:
 
     void refresh();          // everything from the model (names, plugins, outputs, hardware preamp)
     void updateMeters();
+    void skinChanged();      // (the skin was switched)
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -132,6 +140,8 @@ private:
     juce::TextButton mute { "M" }, solo { "S" }, polarity { juce::CharPointer_UTF8 ("\xc3\x98") };
     juce::ComboBox output;
     bool hasHardware = false;
+    float vuDb = -40.0f;     // the Analog Desk skin's VU needle (with VU ballistics)
+    juce::Rectangle<int> vuArea() const;
 };
 
 /** The plugin list on the left: drag a plugin onto a slot. */
@@ -201,6 +211,9 @@ public:
     juce::File autosaveFile() const;
     void saveAutosave();
 
+    bool isAnalog() const noexcept { return look.analog; }
+    void setAnalog (bool);
+
 private:
     void timerCallback() override;
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
@@ -223,7 +236,7 @@ private:
     juce::Component stripHolder;
     juce::OwnedArray<StripView> inputViews, busViews;
     juce::TextButton audioButton { "Audio Setup" }, pluginsButton { "Plugins" }, sessionButton { "Session" },
-                     talkback { "Talkback" };
+                     talkback { "Talkback" }, skinButton { "Skin" };
     std::map<juce::AudioProcessor*, std::unique_ptr<PluginWindow>> windows;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::File sessionFile;

@@ -12,7 +12,10 @@ juce::Font font (float height, bool bold)
 namespace
 {
     constexpr int stripWidth = 104, stripGap = 3;
-    const juce::Identifier faderProperty ("consoleFader"), bipolarProperty ("bipolar");
+    constexpr int bridgeHeight = 74;   // (the Analog Desk skin's VU meter above each strip)
+    const juce::Identifier faderProperty ("consoleFader"), bipolarProperty ("bipolar"),
+                           redKnobProperty ("skinRedKnob"), mainFaderProperty ("skinMainFader"),
+                           switchProperty ("skinSwitch"), redSwitchProperty ("skinRedSwitch");
 
     juce::String dbText (double db)
     {
@@ -73,6 +76,24 @@ ConsoleLook::ConsoleLook()
 void ConsoleLook::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height, float pos,
                                     float start, float end, juce::Slider& slider)
 {
+    if (analog)
+    {
+        // A black rubber knob (red or white centre) on its washer, with the panel's printed scale round it
+        auto b = juce::Rectangle<int> (x, y, width, height).toFloat();
+        const float d = juce::jmin (b.getWidth(), b.getHeight()) - 8.0f;
+        const auto knobBounds = juce::Rectangle<float> (d, d).withCentre (b.getCentre());
+        g.setColour (skin::print.withAlpha (0.85f));
+        for (int i = 0; i < 11; ++i)
+        {
+            const float t = start + (end - start) * (float) i / 10.0f;
+            const float rr = d * 0.5f + 3.2f;
+            const auto p = b.getCentre() + juce::Point<float> (std::sin (t), -std::cos (t)) * rr;
+            const float dot = (i == 0 || i == 5 || i == 10) ? 1.3f : 0.85f;
+            g.fillEllipse (p.x - dot, p.y - dot, dot * 2, dot * 2);
+        }
+        skin::drawKnob (g, knobBounds, pos, slider.getProperties()[redKnobProperty] ? skin::Knob::red : skin::Knob::white);
+        return;
+    }
     const auto bounds = juce::Rectangle<int> (x, y, width, height).toFloat().reduced (2.0f);
     const float radius = juce::jmin (bounds.getWidth(), bounds.getHeight()) * 0.5f - 1.5f;
     const auto centre = bounds.getCentre();
@@ -143,6 +164,37 @@ void ConsoleLook::drawLinearSlider (juce::Graphics& g, int x, int y, int width, 
     LookAndFeel_V4::drawLinearSlider (g, x, y, width, height, sliderPos, minPos, maxPos, style, slider);
 }
 
+void ConsoleLook::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& bg, bool over, bool down)
+{
+    if (analog && b.getProperties()[switchProperty])
+    {
+        const auto r = b.getLocalBounds().toFloat().reduced (1.0f, 2.0f);
+        skin::drawSwitch (g, r, ! b.getToggleState() ? skin::Switch::off
+                                : (b.getProperties()[redSwitchProperty] ? skin::Switch::red : skin::Switch::white));
+        if (over || down)
+        {
+            g.setColour (juce::Colours::white.withAlpha (down ? 0.12f : 0.06f));
+            g.fillRoundedRectangle (r, 2.0f);
+        }
+        return;
+    }
+    LookAndFeel_V4::drawButtonBackground (g, b, bg, over, down);
+}
+
+void ConsoleLook::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool over, bool down)
+{
+    if (analog && b.getProperties()[switchProperty])
+    {
+        const bool on = b.getToggleState();
+        const bool red = b.getProperties()[redSwitchProperty];
+        g.setColour (! on ? skin::printDim : (red ? juce::Colours::white : juce::Colour (0xff141416)));
+        g.setFont (font (9.5f, true));
+        g.drawText (b.getButtonText(), b.getLocalBounds(), juce::Justification::centred, false);
+        return;
+    }
+    LookAndFeel_V4::drawButtonText (g, b, over, down);
+}
+
 void ConsoleLook::drawFader (juce::Graphics& g, juce::Rectangle<float> area, float thumbY, juce::Slider& slider)
 {
     const float slotX = area.getRight() - 26.0f;      // (the slot's centre line)
@@ -159,11 +211,11 @@ void ConsoleLook::drawFader (juce::Graphics& g, juce::Rectangle<float> area, flo
     {
         const float my = (float) slider.getPositionOfValue (m.db);
         const bool unity = m.db == 0.0;
-        g.setColour (unity ? juce::Colours::white : colours::faint);
+        g.setColour (unity ? juce::Colours::white : (analog ? skin::printDim : colours::faint));
         const float len = unity ? 10.0f : (m.major ? 7.0f : 4.0f);
         g.fillRect (slotX - 22.0f - len + 7.0f, my - (unity ? 0.75f : 0.5f), len, unity ? 1.5f : 1.0f);
         g.fillRect (slotX + 16.0f, my - (unity ? 0.75f : 0.5f), unity ? 8.0f : 5.0f, unity ? 1.5f : 1.0f);
-        g.setColour (unity ? juce::Colours::white : colours::dim);
+        g.setColour (unity ? juce::Colours::white : (analog ? skin::print : colours::dim));
         g.setFont (font (8.5f, unity));
         const juce::String label = m.label != nullptr ? juce::String (m.label) : juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x9e"));
         g.drawText (label, juce::Rectangle<float> (area.getX(), my - 6.0f, slotX - 24.0f - area.getX(), 12.0f),
@@ -181,6 +233,11 @@ void ConsoleLook::drawFader (juce::Graphics& g, juce::Rectangle<float> area, flo
 
     // The cap: black plastic, ridged for grip, with the strip's colour across its middle
     const auto cap = juce::Rectangle<float> (slotX - 14.0f, thumbY - 21.0f, 28.0f, 42.0f);
+    if (analog)
+    {
+        skin::drawFaderCap (g, cap, slider.getProperties()[mainFaderProperty]);   // (white, or red for Main)
+        return;
+    }
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.fillRoundedRectangle (cap.translated (1.0f, 4.0f), 3.0f);
     g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4a4a), cap.getX(), cap.getY(),
@@ -422,6 +479,10 @@ StripView::StripView (MainView& o, Channel& c, int index, int cue)
     };
     if (isInput)
         addAndMakeVisible (padButton);
+    for (auto* b : { &phantom, &padButton, &mute, &solo, &polarity })
+        b->getProperties().set (switchProperty, true);
+    for (auto* b : { &phantom, &padButton, &mute })
+        b->getProperties().set (redSwitchProperty, true);   // (48V, PAD and mute light red; the rest white)
 
     for (int i = 0; i < numSlots; ++i)
     {
@@ -445,13 +506,16 @@ StripView::StripView (MainView& o, Channel& c, int index, int cue)
         if (isInput || (c.kind == Kind::daw && i != sendFx)) addAndMakeVisible (k);
     }
 
+    sends[(size_t) sendFx].getProperties().set (redKnobProperty, true);
     setupKnob (fxReturn, colours::green, minusInfinityDb, 6.0, -6.0, false);
+    fxReturn.getProperties().set (redKnobProperty, true);
     fxReturn.setSkewFactorFromMidPoint (-12.0);
     fxReturn.setTooltip ("How much of the FX bus (reverb) this headphone mix gets");
     fxReturn.onValueChange = [this] { channel.fxReturnDb = (float) fxReturn.getValue(); };
     if (c.kind == Kind::cue) addAndMakeVisible (fxReturn);
 
     setupKnob (trim, colours::orange, -24.0, 24.0, 0.0, true);
+    trim.getProperties().set (redKnobProperty, true);
     trim.setTooltip ("Input trim (dB), before the PRE slot: drives the preamp plugin harder or softer");
     trim.onValueChange = [this] { channel.trimDb = (float) trim.getValue(); repaint(); };
     setupKnob (pan, colours::green, -1.0, 1.0, 0.0, true);
@@ -464,6 +528,7 @@ StripView::StripView (MainView& o, Channel& c, int index, int cue)
     }
 
     fader.getProperties().set (faderProperty, true);
+    fader.getProperties().set (mainFaderProperty, c.kind == Kind::main);
     fader.setNormalisableRange (juce::NormalisableRange<double> (minusInfinityDb, 10.0,
         [] (double, double, double p) { return faderValue (p); },
         [] (double, double, double v) { return faderProportion (v); }));
@@ -577,6 +642,27 @@ void StripView::refresh()
 void StripView::updateMeters()
 {
     meter.update (channel.meter);
+    if (owner.isAnalog())
+    {
+        // VU ballistics: about 300 ms to settle, reading the average rather than the peaks
+        const float target = juce::jlimit (-40.0f, 6.0f, meter.levelDb() - 6.0f);
+        vuDb += (target - vuDb) * 0.22f;
+        repaint (vuArea());
+    }
+}
+
+juce::Rectangle<int> StripView::vuArea() const
+{
+    return getLocalBounds().removeFromTop (bridgeHeight);
+}
+
+void StripView::skinChanged()
+{
+    const bool a = owner.isAnalog();
+    name.setColour (juce::Label::textColourId, a ? skin::ink : juce::Colours::white);
+    name.setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    resized();
+    repaint();
 }
 
 juce::String StripView::numberText() const
@@ -609,6 +695,61 @@ juce::String StripView::sourceText() const
 
 void StripView::paint (juce::Graphics& g)
 {
+    if (owner.isAnalog())
+    {
+        auto area = getLocalBounds().toFloat();
+        // the meter bridge and its VU meter
+        auto bridge = area.removeFromTop ((float) bridgeHeight);
+        skin::drawBridge (g, bridge);
+        skin::drawVu (g, bridge.reduced (6.0f, 4.0f).withTrimmedBottom (10.0f), vuDb);
+        g.setColour (skin::printDim);
+        g.setFont (font (8.0f, true));
+        g.drawText (numberText(), bridge.removeFromBottom (12.0f), juce::Justification::centred, false);
+        // the module: black brushed metal, screws, the fader's plate and the armrest
+        skin::drawPanel (g, area);
+        g.setColour (juce::Colours::white.withAlpha (0.06f));
+        g.fillRect (area.withWidth (1.5f));
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillRect (area.withLeft (area.getRight() - 2.0f));
+        skin::drawScrew (g, { area.getX() + 7.0f, area.getY() + 7.0f });
+        skin::drawScrew (g, { area.getRight() - 7.0f, area.getY() + 7.0f });
+        skin::drawTape (g, name.getBounds().toFloat().expanded (1.0f, 0.0f));
+        g.setColour (skin::printDim);
+        g.setFont (font (8.5f, false));
+        g.drawText (sourceText(), juce::Rectangle<float> (7.0f, (float) name.getBottom() + 2.0f, area.getWidth() - 14.0f, 12.0f),
+                    juce::Justification::centredLeft, true);
+        const auto plate = meter.getBounds().getUnion (fader.getBounds()).expanded (3, 3).toFloat();
+        skin::drawFaderPlate (g, plate);
+        skin::drawArmrest (g, juce::Rectangle<float> (0.0f, (float) output.getY() - 4.0f, (float) getWidth(), (float) getHeight() - (float) output.getY() + 4.0f));
+
+        g.setColour (skin::print);
+        g.setFont (font (8.5f, true));
+        if (channel.kind == Kind::input || channel.kind == Kind::daw)
+        {
+            const char* labels[] = { "CUE A", "CUE B", "FX" };
+            for (int i = 0; i < (channel.kind == Kind::daw ? 2 : numSends); ++i)
+                g.drawText (labels[i], sends[(size_t) i].getBounds().translated (0, sends[(size_t) i].getHeight() - 1).withHeight (10).expanded (6, 0),
+                            juce::Justification::centred, false);
+        }
+        if (channel.kind == Kind::input)
+        {
+            g.drawText ("TRIM " + dbText (trim.getValue()), trim.getBounds().translated (0, trim.getHeight()).withHeight (10).expanded (8, 0),
+                        juce::Justification::centred, false);
+            const auto p = pan.getValue();
+            g.drawText (std::abs (p) < 0.02 ? juce::String ("PAN C") : "PAN " + juce::String (p < 0 ? "L" : "R") + juce::String (juce::roundToInt (std::abs (p) * 100)),
+                        pan.getBounds().translated (0, pan.getHeight()).withHeight (10).expanded (8, 0), juce::Justification::centred, false);
+        }
+        else if (channel.kind == Kind::cue)
+        {
+            g.drawText ("FX RETURN", fxReturn.getBounds().translated (0, fxReturn.getHeight() - 1).withHeight (10).expanded (12, 0),
+                        juce::Justification::centred, false);
+        }
+        g.setColour (juce::Colours::white);
+        g.setFont (font (11.0f, true));
+        g.drawText (dbText (fader.getValue()) + " dB", juce::Rectangle<int> (0, fader.getBottom() + 4, getWidth(), 14), juce::Justification::centred, false);
+        return;
+    }
+
     const bool bus = channel.kind != Kind::input;
     auto area = getLocalBounds().toFloat();
     g.setColour (bus ? colours::busStrip : colours::strip);
@@ -669,6 +810,8 @@ void StripView::paint (juce::Graphics& g)
 void StripView::resized()
 {
     auto area = getLocalBounds().reduced (6, 0);
+    if (owner.isAnalog())
+        area.removeFromTop (bridgeHeight + 2);   // (the VU meter)
     area.removeFromTop (5 + 14);          // tab, number
     name.setBounds (area.removeFromTop (18).expanded (3, 0));
     area.removeFromTop (14);              // source
@@ -887,8 +1030,12 @@ MainView::MainView (Engine& e, juce::ApplicationProperties& props)
     talkback.setColour (juce::TextButton::textColourOffId, colours::background);
     talkback.setTooltip ("Hold to talk to the headphone mixes (choose the mic in Session > Talkback mic)");
     talkback.onStateChange = [this] { engine.talkback = talkback.isDown(); };
-    for (auto* b : { &audioButton, &pluginsButton, &sessionButton, &talkback })
+    skinButton.setTooltip ("Switch between the flat look and the Analog Desk skin");
+    skinButton.onClick = [this] { setAnalog (! isAnalog()); };
+    for (auto* b : { &audioButton, &pluginsButton, &sessionButton, &talkback, &skinButton })
         addAndMakeVisible (b);
+    look.analog = properties.getUserSettings()->getValue ("skin", "analog") == "analog";
+    skinButton.setButtonText (look.analog ? "Skin: Analog Desk" : "Skin: Flat");
 
     engine.onLayoutChanged = [this] { rebuildStrips(); };
     engine.onPluginWillBeDeleted = [this] (juce::AudioProcessor* p) { windows.erase (p); };
@@ -938,6 +1085,20 @@ void MainView::rebuildStrips()
     addAndMakeVisible (busViews.add (new StripView (*this, engine.cue (0), -1, 0)));
     addAndMakeVisible (busViews.add (new StripView (*this, engine.cue (1), -1, 1)));
     addAndMakeVisible (busViews.add (new StripView (*this, engine.bus (Kind::main), -1, -1)));
+    for (auto* v : inputViews) v->skinChanged();
+    for (auto* v : busViews) v->skinChanged();
+    resized();
+    repaint();
+}
+
+void MainView::setAnalog (bool shouldBeAnalog)
+{
+    look.analog = shouldBeAnalog;
+    properties.getUserSettings()->setValue ("skin", shouldBeAnalog ? "analog" : "flat");
+    properties.saveIfNeeded();
+    skinButton.setButtonText (shouldBeAnalog ? "Skin: Analog Desk" : "Skin: Flat");
+    for (auto* v : inputViews) v->skinChanged();
+    for (auto* v : busViews) v->skinChanged();
     resized();
     repaint();
 }
@@ -1062,6 +1223,8 @@ void MainView::resized()
     pluginsButton.setBounds (bar.removeFromRight (80));
     bar.removeFromRight (6);
     audioButton.setBounds (bar.removeFromRight (100));
+    bar.removeFromRight (6);
+    skinButton.setBounds (bar.removeFromRight (130));
 
     area.removeFromBottom (28);
     browser.setBounds (area.removeFromLeft (230));
