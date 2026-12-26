@@ -713,7 +713,7 @@ Settings slateSettings()
 {
     Settings s;
     s.skin = Skin::slate;
-    s.faderStyle = 11;      // (the teal-lit slate cap)
+    s.faderStyle = 10;      // (Audio Terminal: the white caps, as in the instruments)
     s.knobStyle = 9;        // (black knurled knobs)
     s.meterStyle = 1;
     s.levelMeters = 0;      // (LED segments)
@@ -729,7 +729,7 @@ Settings upgraded (const Settings& s)
     if (s.skin == Skin::slate)
     {
         auto slate = s;
-        if (slate.faderStyle != 11 && slate.faderStyle != 8) slate.faderStyle = 11;
+        if (slate.faderStyle != 11 && slate.faderStyle != 8 && slate.faderStyle != 10) slate.faderStyle = 10;
         if (slate.knobStyle != 9 && slate.knobStyle != 7 && slate.knobStyle != 8 && slate.knobStyle != -1) slate.knobStyle = 9;
         slate.buttonStyle = -1;
         for (auto* area : { &slate.editorTheme, &slate.toolbarTheme, &slate.meterTheme })

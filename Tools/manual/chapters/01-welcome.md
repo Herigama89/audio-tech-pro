@@ -41,7 +41,7 @@ The recorded instruments for Nemix (the **Nemix Library**) are installed with th
 5. **Record MIDI.** Press `K` to turn the click on, then `R` to record. Play your MIDI keyboard. Press `Space` to stop.
 6. **Fix the timing.** Select the new region and press `Q` to quantize it, or double-click it to open the **piano roll** and move notes by hand.
 7. **Record a voice or guitar.** Press `Cmd/Ctrl+Option/Alt+A` for an audio track, choose its input on the track (or in the Inspector), arm it with the **R** key on the track, and press `R` to record.
-8. **Mix.** Press `X` for the mixer. Set the faders, add effects by clicking an empty insert slot, and send tracks to a reverb with the sends. Or try **Mix > Automix...** for a balanced start.
+8. **Mix.** Press `X` for the mixer (the Analog Console). Set the faders, add effects by clicking an empty insert slot, and send tracks to a reverb with the sends. Or try **Mix > Automix...** for a balanced start.
 9. **Master.** On the master strip add **Mastering Assistant** (Metering > Mastering Assistant), play the loudest part of the song and let it set the EQ and loudness.
 10. **Export.** Choose **File > Bounce Song to WAV...** (`Cmd/Ctrl+B`). Save the project with `Cmd/Ctrl+S`.
 

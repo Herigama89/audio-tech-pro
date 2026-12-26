@@ -3448,10 +3448,11 @@ void MainComponent::closeMixer()
 
 void MainComponent::toggleMixer()
 {
+    // Audio Terminal: the mixer is the Analog Console (X opens it, filling the screen, and closes it); the mixer
+    // pane under the tracks isn't used
     if (mixer.isVisible())
         closeMixer();
-    else
-        showMixer();
+    openAnalogConsole();
 }
 
 void MainComponent::showEffectMenu (const juce::String& owner, int slot, juce::ValueTree existing, juce::Component& target)

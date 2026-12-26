@@ -1158,6 +1158,8 @@ public:
             t.knobStyle = k.getIntValue();
         if (const auto f = juce::SystemStats::getEnvironmentVariable ("RIFF_SNAP_FADER", {}); f.isNotEmpty())
             t.faderStyle = f.getIntValue();
+        if (juce::SystemStats::getEnvironmentVariable ("RIFF_SNAP_SKIN", {}) == "slate")
+            t = theme::slateSettings();
         main.applyTheme (t);
         // Input FX on the first track (the 737, then the 76), inserts on a few others
         juce::Array<juce::ValueTree> tracks;

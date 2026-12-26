@@ -3,7 +3,7 @@ title: The Mixer
 ---
 # The Mixer
 
-Press `X` to show the mixer under the tracks, or `Cmd/Ctrl+2` for the mixer in its own window (resize it or put it on a second screen). Each track has a **channel strip**; aux buses are to the right, and the **master** is at the far right.
+Press `X` to open the mixer: the **Analog Console**, filling the screen (press `X` again to close it). `Cmd/Ctrl+2` opens the strip mixer in its own window (resize it or put it on a second screen). Each track has a **channel strip**; aux buses are to the right, and the **master** is at the far right.
 
 ![The mixer](img/mixer.jpg)
 

@@ -115,7 +115,7 @@ void MainComponent::getCommandInfo (juce::CommandID id, juce::ApplicationCommand
         case commands::toggleMidiMerge: info.setTicked ((bool) project[ids::midiMerge]); break;
         case commands::eventList:       info.setActive (region.isValid() && model::isMidiRegion (region)); break;
 
-        case commands::showMixer:       info.setTicked (mixer.isVisible()); break;
+        case commands::showMixer:       info.setTicked (analogWindow != nullptr); break;
         case commands::openMixerWindow: info.setTicked (mixerWindow != nullptr); break;
         case commands::openEditorWindow: info.setTicked (editorWindow != nullptr); break;
         case commands::showHiddenTracks: info.setTicked (timeline.showHiddenTracks); break;
